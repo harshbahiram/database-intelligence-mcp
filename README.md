@@ -1,0 +1,1 @@
+# database-intelligence-mcp
