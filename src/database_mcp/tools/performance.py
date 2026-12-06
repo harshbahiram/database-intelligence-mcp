@@ -63,3 +63,17 @@ def register_performance_tools(mcp: FastMCP) -> None:
             pool=app.pool,
             schema=schema,
         )
+
+    @mcp.tool()
+    def recommend_indexes(
+        ctx: Context,
+        schema: str = "public",
+    ) -> dict:
+        """Recommend index improvements without modifying the database."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_performance.recommend_indexes(
+            pool=app.pool,
+            schema=schema,
+        )    

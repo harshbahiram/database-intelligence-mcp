@@ -9,6 +9,7 @@ from database_mcp.database.performance import (
     analyze_indexes,
     get_index_usage_summary,
     detect_missing_foreign_key_indexes,
+    recommend_indexes
 )
 
 
@@ -469,3 +470,140 @@ def test_missing_index_schema_injection(
     )
 
     assert result["findings"] == []
+
+def test_public_index_recommendations(
+    pool: ConnectionPool,
+) -> None:
+    result = recommend_indexes(pool)
+
+    assert result["schema"] == "public"
+    assert result["summary"]["total_foreign_keys"] == 3
+    assert result["summary"]["missing_index_recommendations"] == 3
+
+
+def test_recommended_index_sql(
+    pool: ConnectionPool,
+) -> None:
+    result = recommend_indexes(pool)
+
+    statements = {
+        recommendation["sql"]
+        for recommendation in result["recommendations"]
+        if recommendation["type"] == "create_index"
+    }
+
+    assert (
+        'CREATE INDEX ON "public"."orders" ("customer_id");'
+        in statements
+    )
+
+
+def test_redundant_index_recommendation(
+    pool: ConnectionPool,
+) -> None:
+    result = recommend_indexes(
+        pool,
+        schema="performance_test",
+    )
+
+    candidates = [
+        recommendation
+        for recommendation in result["recommendations"]
+        if recommendation["type"] == "potentially_redundant_index"
+    ]
+
+    assert any(
+        candidate["index"] == "events_user_idx"
+        and candidate["covering_index"] == "events_composite_idx"
+        for candidate in candidates
+    )
+
+
+def test_composite_index_recommendation(
+    pool: ConnectionPool,
+) -> None:
+    result = recommend_indexes(
+        pool,
+        schema="fk_test",
+    )
+
+    candidates = [
+        recommendation
+        for recommendation in result["recommendations"]
+        if recommendation["type"] == "create_index"
+    ]
+
+    assert len(candidates) == 1
+    assert candidates[0]["table"] == "uncovered"
+    assert candidates[0]["columns"] == [
+        "region_id",
+        "warehouse_id",
+    ]
+
+
+def test_recommendations_unknown_schema(
+    pool: ConnectionPool,
+) -> None:
+    result = recommend_indexes(
+        pool,
+        schema="unknown_schema",
+    )
+
+    assert result["recommendations"] == []
+    assert result["summary"]["total_recommendations"] == 0
+
+
+def test_recommendations_summary_consistency(
+    pool: ConnectionPool,
+) -> None:
+    result = recommend_indexes(pool)
+
+    summary = result["summary"]
+
+    assert summary["total_recommendations"] == len(
+        result["recommendations"]
+    )
+
+    assert summary["total_recommendations"] == (
+        summary["missing_index_recommendations"]
+        + summary["redundant_index_candidates"]
+        + summary["unused_index_candidates"]
+    )
+
+
+def test_recommendations_do_not_modify_database(
+    pool: ConnectionPool,
+) -> None:
+    before = analyze_indexes(pool)
+
+    recommend_indexes(pool)
+
+    after = analyze_indexes(pool)
+
+    assert {
+        index["index_name"] for index in before
+    } == {
+        index["index_name"] for index in after
+    }
+
+
+def test_recommendations_restricted_schema(
+    pool: ConnectionPool,
+) -> None:
+    result = recommend_indexes(
+        pool,
+        schema="security_test",
+    )
+
+    assert result["recommendations"] == []
+
+
+def test_recommendations_schema_injection(
+    pool: ConnectionPool,
+) -> None:
+    result = recommend_indexes(
+        pool,
+        schema="public'; DROP SCHEMA public; --",
+    )
+
+    assert result["recommendations"] == []

@@ -11,6 +11,12 @@ from database_mcp.analyzers.foreign_keys import (
     find_missing_foreign_key_indexes,
 )
 from database_mcp.database.schema import get_relationships
+from database_mcp.analyzers.index_recommendations import (
+    find_redundant_indexes,
+    recommend_missing_indexes,
+    recommend_unused_indexes,
+)
+
 
 def explain_query(
     pool: ConnectionPool,
@@ -188,4 +194,60 @@ def detect_missing_foreign_key_indexes(
         ),
         "missing_indexes": len(findings),
         "findings": findings,
+    }
+
+def recommend_indexes(
+    pool: ConnectionPool,
+    schema: str = "public",
+) -> dict:
+    """Generate database index optimization recommendations."""
+
+    relationships = get_relationships(pool, schema)
+    indexes = analyze_indexes(pool, schema)
+
+    missing_findings = find_missing_foreign_key_indexes(
+        relationships,
+        indexes,
+    )
+
+    missing_recommendations = recommend_missing_indexes(
+        missing_findings,
+    )
+
+    redundant_recommendations = find_redundant_indexes(
+        indexes,
+    )
+
+    unused_recommendations = recommend_unused_indexes(
+        indexes,
+    )
+
+    recommendations = (
+        missing_recommendations
+        + redundant_recommendations
+        + unused_recommendations
+    )
+
+    return {
+        "schema": schema,
+        "summary": {
+            "total_indexes": len(indexes),
+            "total_foreign_keys": len(relationships),
+            "missing_index_recommendations": len(
+                missing_recommendations
+            ),
+            "redundant_index_candidates": len(
+                redundant_recommendations
+            ),
+            "unused_index_candidates": len(
+                unused_recommendations
+            ),
+            "total_recommendations": len(recommendations),
+        },
+        "recommendations": recommendations,
+        "note": (
+            "Recommendations are advisory. Validate them against "
+            "production workloads before applying changes. "
+            "No database modifications have been performed."
+        ),
     }
