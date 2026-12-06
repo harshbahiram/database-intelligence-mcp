@@ -25,4 +25,5 @@ async def test_tool_registration() -> None:
         "execute_query",
         "explain_query",
         "analyze_indexes",
+        "get_index_usage_summary",
     } <= names

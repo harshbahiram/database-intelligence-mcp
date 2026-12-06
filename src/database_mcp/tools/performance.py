@@ -33,3 +33,19 @@ def register_performance_tools(mcp: FastMCP) -> None:
             schema=schema,
             table=table,
         )
+
+    @mcp.tool()
+    def get_index_usage_summary(
+        ctx: Context,
+        schema: str = "public",
+        table: str | None = None,
+    ) -> dict:
+        """Summarize index usage and potentially unused indexes."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_performance.get_index_usage_summary(
+            pool=app.pool,
+            schema=schema,
+            table=table,
+        )

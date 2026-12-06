@@ -70,9 +70,7 @@ def test_filtered_sequential_scan() -> None:
     result = analyze_execution_plan(plan)
 
     assert len(result["findings"]) == 1
-    assert result["findings"][0]["type"] == (
-        "filtered_sequential_scan"
-    )
+    assert result["findings"][0]["type"] == ("filtered_sequential_scan")
 
 
 def test_index_scan() -> None:
