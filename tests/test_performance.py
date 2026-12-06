@@ -4,7 +4,10 @@ from psycopg_pool import ConnectionPool
 from database_mcp.config import Settings
 from database_mcp.database.performance import explain_query
 from database_mcp.security.sql_validator import QueryValidationError
-
+from database_mcp.database.performance import (
+    explain_query,
+    analyze_indexes,
+)
 
 def test_explain_query(pool: ConnectionPool) -> None:
     result = explain_query(
@@ -124,3 +127,168 @@ def test_explain_join_analysis(
     assert sum(
         analysis["operation_counts"].values()
     ) == analysis["node_count"]
+
+def test_analyze_indexes(pool: ConnectionPool) -> None:
+    indexes = analyze_indexes(pool)
+
+    assert len(indexes) >= 4
+    assert all(index["schema"] == "public" for index in indexes)
+
+
+def test_analyze_table_indexes(pool: ConnectionPool) -> None:
+    indexes = analyze_indexes(pool, table="customers")
+
+    assert indexes
+    assert all(index["table"] == "customers" for index in indexes)
+
+
+def test_primary_key_index(pool: ConnectionPool) -> None:
+    indexes = analyze_indexes(pool, table="customers")
+
+    primary = next(
+        index for index in indexes
+        if index["is_primary"]
+    )
+
+    assert primary["is_unique"] is True
+    assert primary["is_valid"] is True
+    assert primary["index_type"] == "btree"
+    assert primary["key_columns"] == ["id"]
+
+
+def test_index_metadata(pool: ConnectionPool) -> None:
+    indexes = analyze_indexes(pool, table="customers")
+
+    for index in indexes:
+        assert index["size_bytes"] >= 0
+        assert index["definition"].startswith("CREATE")
+        assert isinstance(index["included_columns"], list)
+
+
+def test_unknown_index_schema(pool: ConnectionPool) -> None:
+    assert analyze_indexes(
+        pool,
+        schema="unknown_schema",
+    ) == []
+
+
+def test_unknown_index_table(pool: ConnectionPool) -> None:
+    assert analyze_indexes(
+        pool,
+        table="unknown_table",
+    ) == []
+
+
+@pytest.mark.parametrize(
+    ("schema", "table"),
+    [
+        ("public'; DROP SCHEMA public; --", None),
+        ("public", "customers'; DROP TABLE customers; --"),
+    ],
+)
+def test_index_discovery_sql_injection(
+    pool: ConnectionPool,
+    schema: str,
+    table: str | None,
+) -> None:
+    assert analyze_indexes(
+        pool,
+        schema=schema,
+        table=table,
+    ) == []
+
+
+def test_composite_index(pool: ConnectionPool) -> None:
+    indexes = analyze_indexes(
+        pool,
+        schema="performance_test",
+        table="events",
+    )
+
+    index = next(
+        item for item in indexes
+        if item["index_name"] == "events_composite_idx"
+    )
+
+    assert index["key_columns"] == [
+        "user_id",
+        "created_at",
+    ]
+
+
+def test_covering_index(pool: ConnectionPool) -> None:
+    indexes = analyze_indexes(
+        pool,
+        schema="performance_test",
+        table="events",
+    )
+
+    index = next(
+        item for item in indexes
+        if item["index_name"] == "events_covering_idx"
+    )
+
+    assert index["key_columns"] == ["event_type"]
+    assert index["included_columns"] == [
+        "created_at",
+        "active",
+    ]
+
+
+def test_partial_index(pool: ConnectionPool) -> None:
+    indexes = analyze_indexes(
+        pool,
+        schema="performance_test",
+        table="events",
+    )
+
+    index = next(
+        item for item in indexes
+        if item["index_name"] == "events_partial_idx"
+    )
+
+    assert index["is_partial"] is True
+    assert index["predicate"] is not None
+
+
+def test_expression_index(pool: ConnectionPool) -> None:
+    indexes = analyze_indexes(
+        pool,
+        schema="performance_test",
+        table="events",
+    )
+
+    index = next(
+        item for item in indexes
+        if item["index_name"] == "events_expression_idx"
+    )
+
+    assert index["is_expression"] is True
+    assert "lower" in index["key_columns"][0].lower()
+
+
+def test_hash_index(pool: ConnectionPool) -> None:
+    indexes = analyze_indexes(
+        pool,
+        schema="performance_test",
+        table="events",
+    )
+
+    index = next(
+        item for item in indexes
+        if item["index_name"] == "events_hash_idx"
+    )
+
+    assert index["index_type"] == "hash"
+
+
+def test_restricted_table_indexes(
+    pool: ConnectionPool,
+) -> None:
+    indexes = analyze_indexes(
+        pool,
+        schema="security_test",
+        table="accounts",
+    )
+
+    assert indexes == []

@@ -17,3 +17,19 @@ def register_performance_tools(mcp: FastMCP) -> None:
             settings=app.settings,
             query=query,
         )
+
+    @mcp.tool()
+    def analyze_indexes(
+        ctx: Context,
+        schema: str = "public",
+        table: str | None = None,
+    ) -> list[dict]:
+        """Retrieve index definitions, properties and storage sizes."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_performance.analyze_indexes(
+            pool=app.pool,
+            schema=schema,
+            table=table,
+        )
