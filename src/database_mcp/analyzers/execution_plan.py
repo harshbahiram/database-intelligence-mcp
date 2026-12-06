@@ -16,9 +16,7 @@ def analyze_execution_plan(plan: dict) -> dict:
 
     nodes = list(walk_plan(plan))
 
-    node_counts = Counter(
-        node["Node Type"] for node in nodes
-    )
+    node_counts = Counter(node["Node Type"] for node in nodes)
 
     sequential_scans = []
     index_scans = []
@@ -38,48 +36,52 @@ def analyze_execution_plan(plan: dict) -> dict:
             sequential_scans.append(scan)
 
             if scan["filter"]:
-                findings.append({
-                    "type": "filtered_sequential_scan",
-                    "severity": "info",
-                    "table": scan["table"],
-                    "message": (
-                        "A sequential scan applies a filter. "
-                        "Review table size, selectivity and indexes."
-                    ),
-                })
+                findings.append(
+                    {
+                        "type": "filtered_sequential_scan",
+                        "severity": "info",
+                        "table": scan["table"],
+                        "message": (
+                            "A sequential scan applies a filter. "
+                            "Review table size, selectivity and indexes."
+                        ),
+                    }
+                )
 
         elif node_type in {
             "Index Scan",
             "Index Only Scan",
             "Bitmap Index Scan",
         }:
-            index_scans.append({
-                "type": node_type,
-                "table": node.get("Relation Name"),
-                "index": node.get("Index Name"),
-                "condition": node.get("Index Cond"),
-            })
+            index_scans.append(
+                {
+                    "type": node_type,
+                    "table": node.get("Relation Name"),
+                    "index": node.get("Index Name"),
+                    "condition": node.get("Index Cond"),
+                }
+            )
 
         elif node_type == "Nested Loop":
-            findings.append({
-                "type": "nested_loop",
-                "severity": "info",
-                "message": (
-                    "Review nested loop input sizes and "
-                    "inner relation access paths."
-                ),
-            })
+            findings.append(
+                {
+                    "type": "nested_loop",
+                    "severity": "info",
+                    "message": ("Review nested loop input sizes and inner relation access paths."),
+                }
+            )
 
         elif node_type in {"Sort", "Incremental Sort"}:
-            findings.append({
-                "type": "sort_operation",
-                "severity": "info",
-                "sort_keys": node.get("Sort Key", []),
-                "message": (
-                    "The query requires sorting. "
-                    "Review ordering and available indexes."
-                ),
-            })
+            findings.append(
+                {
+                    "type": "sort_operation",
+                    "severity": "info",
+                    "sort_keys": node.get("Sort Key", []),
+                    "message": (
+                        "The query requires sorting. Review ordering and available indexes."
+                    ),
+                }
+            )
 
     highest_cost_node = max(
         nodes,
