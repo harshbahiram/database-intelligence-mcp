@@ -87,3 +87,40 @@ def test_explain_prohibited_query(
 ) -> None:
     with pytest.raises(QueryValidationError):
         explain_query(pool, Settings(), query)
+
+def test_explain_includes_analysis(
+    pool: ConnectionPool,
+) -> None:
+    result = explain_query(
+        pool,
+        Settings(),
+        "SELECT * FROM customers",
+    )
+
+    analysis = result["analysis"]
+
+    assert analysis["node_count"] >= 1
+    assert "operation_counts" in analysis
+    assert "findings" in analysis
+    assert "highest_subtree_cost" in analysis
+
+
+def test_explain_join_analysis(
+    pool: ConnectionPool,
+) -> None:
+    result = explain_query(
+        pool,
+        Settings(),
+        """
+        SELECT o.id, c.name
+        FROM orders o
+        JOIN customers c ON c.id = o.customer_id
+        """,
+    )
+
+    analysis = result["analysis"]
+
+    assert analysis["node_count"] > 1
+    assert sum(
+        analysis["operation_counts"].values()
+    ) == analysis["node_count"]

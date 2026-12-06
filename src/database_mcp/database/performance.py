@@ -1,6 +1,6 @@
 from psycopg import sql
 from psycopg_pool import ConnectionPool
-
+from database_mcp.analyzers.execution_plan import analyze_execution_plan
 from database_mcp.config import Settings
 from database_mcp.security.sql_validator import validate_sql
 
@@ -39,4 +39,5 @@ def explain_query(
         "estimated_rows": plan["Plan Rows"],
         "estimated_row_width": plan["Plan Width"],
         "plan": plan,
+        "analysis": analyze_execution_plan(plan),
     }
