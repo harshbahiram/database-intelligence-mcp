@@ -7,7 +7,10 @@ from database_mcp.analyzers.index_usage import (
     classify_index_usage,
     summarize_index_usage,
 )
-
+from database_mcp.analyzers.foreign_keys import (
+    find_missing_foreign_key_indexes,
+)
+from database_mcp.database.schema import get_relationships
 
 def explain_query(
     pool: ConnectionPool,
@@ -78,6 +81,16 @@ def analyze_indexes(
             stats.idx_scan AS index_scans,
             stats.idx_tup_read AS tuples_read,
             stats.idx_tup_fetch AS tuples_fetched,
+            ARRAY(
+                SELECT a.attname::text
+                FROM unnest(i.indkey) WITH ORDINALITY
+                    AS k(attnum, position)
+                LEFT JOIN pg_catalog.pg_attribute a
+                    ON a.attrelid = i.indrelid
+                   AND a.attnum = k.attnum
+                WHERE k.position <= i.indnkeyatts
+                ORDER BY k.position
+            ) AS key_column_names,
             ARRAY(
                 SELECT pg_get_indexdef(idx.oid, pos, TRUE)
                 FROM generate_series(
@@ -151,4 +164,28 @@ def get_index_usage_summary(
             "Zero recorded scans do not prove an index is unnecessary. "
             "Review workload history and constraints before removal."
         ),
+    }
+
+def detect_missing_foreign_key_indexes(
+    pool: ConnectionPool,
+    schema: str = "public",
+) -> dict:
+    """Detect foreign keys without suitable supporting indexes."""
+
+    relationships = get_relationships(pool, schema)
+    indexes = analyze_indexes(pool, schema)
+
+    findings = find_missing_foreign_key_indexes(
+        relationships,
+        indexes,
+    )
+
+    return {
+        "schema": schema,
+        "total_foreign_keys": len(relationships),
+        "covered_foreign_keys": (
+            len(relationships) - len(findings)
+        ),
+        "missing_indexes": len(findings),
+        "findings": findings,
     }

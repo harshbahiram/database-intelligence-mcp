@@ -8,6 +8,7 @@ from database_mcp.database.performance import (
     explain_query,
     analyze_indexes,
     get_index_usage_summary,
+    detect_missing_foreign_key_indexes,
 )
 
 
@@ -387,3 +388,84 @@ def test_index_usage_classification_consistency(
     )
 
     assert classified == summary["total_indexes"]
+
+def test_missing_public_foreign_key_indexes(
+    pool: ConnectionPool,
+) -> None:
+    result = detect_missing_foreign_key_indexes(pool)
+
+    assert result["total_foreign_keys"] == 3
+    assert result["missing_indexes"] == 3
+    assert result["covered_foreign_keys"] == 0
+
+
+def test_missing_foreign_key_columns(
+    pool: ConnectionPool,
+) -> None:
+    result = detect_missing_foreign_key_indexes(pool)
+
+    columns = {
+        (finding["table"], tuple(finding["columns"]))
+        for finding in result["findings"]
+    }
+
+    assert ("orders", ("customer_id",)) in columns
+    assert ("order_items", ("order_id",)) in columns
+    assert ("order_items", ("product_id",)) in columns
+
+
+def test_composite_foreign_key_coverage(
+    pool: ConnectionPool,
+) -> None:
+    result = detect_missing_foreign_key_indexes(
+        pool,
+        schema="fk_test",
+    )
+
+    assert result["total_foreign_keys"] == 2
+    assert result["covered_foreign_keys"] == 1
+    assert result["missing_indexes"] == 1
+
+    finding = result["findings"][0]
+
+    assert finding["table"] == "uncovered"
+    assert finding["columns"] == [
+        "region_id",
+        "warehouse_id",
+    ]
+
+
+def test_missing_index_unknown_schema(
+    pool: ConnectionPool,
+) -> None:
+    result = detect_missing_foreign_key_indexes(
+        pool,
+        schema="unknown_schema",
+    )
+
+    assert result["total_foreign_keys"] == 0
+    assert result["findings"] == []
+
+
+def test_index_key_column_names(
+    pool: ConnectionPool,
+) -> None:
+    indexes = analyze_indexes(pool, table="customers")
+
+    primary = next(
+        index for index in indexes
+        if index["is_primary"]
+    )
+
+    assert primary["key_column_names"] == ["id"]
+
+
+def test_missing_index_schema_injection(
+    pool: ConnectionPool,
+) -> None:
+    result = detect_missing_foreign_key_indexes(
+        pool,
+        schema="public'; DROP SCHEMA public; --",
+    )
+
+    assert result["findings"] == []

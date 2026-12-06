@@ -49,3 +49,17 @@ def register_performance_tools(mcp: FastMCP) -> None:
             schema=schema,
             table=table,
         )
+
+    @mcp.tool()
+    def detect_missing_foreign_key_indexes(
+        ctx: Context,
+        schema: str = "public",
+    ) -> dict:
+        """Identify foreign keys without suitable supporting indexes."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_performance.detect_missing_foreign_key_indexes(
+            pool=app.pool,
+            schema=schema,
+        )
