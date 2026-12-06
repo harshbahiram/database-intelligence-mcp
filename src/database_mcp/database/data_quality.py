@@ -157,3 +157,153 @@ def detect_duplicates(
         "limit": limit,
         "truncated": summary["duplicate_groups"] > limit,
     }
+
+def calculate_percentage(
+    count: int,
+    total: int,
+) -> float | None:
+    """Calculate a percentage when the denominator is nonzero."""
+
+    if total == 0:
+        return None
+
+    return round(count / total * 100, 2)
+
+
+def detect_null_values(
+    pool: ConnectionPool,
+    table: str,
+    columns: list[str] | None = None,
+    schema: str = "public",
+) -> dict:
+    """Analyze missing values in accessible table columns."""
+
+    metadata_query = """
+        SELECT
+            a.attname AS column_name,
+            NOT a.attnotnull AS is_nullable
+        FROM pg_catalog.pg_attribute a
+        JOIN pg_catalog.pg_class c
+            ON c.oid = a.attrelid
+        JOIN pg_catalog.pg_namespace n
+            ON n.oid = c.relnamespace
+        WHERE n.nspname = %s
+          AND c.relname = %s
+          AND c.relkind IN ('r', 'p')
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+          AND has_schema_privilege(n.oid, 'USAGE')
+          AND has_column_privilege(c.oid, a.attnum, 'SELECT')
+        ORDER BY a.attnum
+    """
+
+    with pool.connection() as conn:
+        with conn.transaction():
+            conn.execute(
+                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+            )
+
+            metadata = conn.execute(
+                metadata_query,
+                (schema, table),
+            ).fetchall()
+
+            nullable = {
+                row["column_name"]: row["is_nullable"]
+                for row in metadata
+            }
+
+            if columns is None:
+                columns = list(nullable)
+
+            validate_columns(
+                conn,
+                schema,
+                table,
+                columns,
+            )
+
+            null_conditions = [
+                sql.SQL("{} IS NULL").format(
+                    sql.Identifier(column)
+                )
+                for column in columns
+            ]
+
+            expressions = [
+                sql.SQL(
+                    "COUNT(*) FILTER (WHERE {}) AS {}"
+                ).format(
+                    condition,
+                    sql.Identifier(f"null_{index}"),
+                )
+                for index, condition in enumerate(
+                    null_conditions
+                )
+            ]
+
+            query = sql.SQL("""
+                SELECT
+                    COUNT(*) AS total_rows,
+                    COUNT(*) FILTER (WHERE {})
+                        AS incomplete_rows,
+                    {}
+                FROM {}
+            """).format(
+                sql.SQL(" OR ").join(null_conditions),
+                sql.SQL(", ").join(expressions),
+                sql.Identifier(schema, table),
+            )
+
+            result = conn.execute(query).fetchone()
+
+    total_rows = result["total_rows"]
+    incomplete_rows = result["incomplete_rows"]
+
+    profiles = []
+
+    for index, column in enumerate(columns):
+        null_count = result[f"null_{index}"]
+        non_null_count = total_rows - null_count
+
+        profiles.append({
+            "column": column,
+            "is_nullable": nullable[column],
+            "null_count": null_count,
+            "non_null_count": non_null_count,
+            "null_percentage": calculate_percentage(
+                null_count,
+                total_rows,
+            ),
+            "completeness_percentage": calculate_percentage(
+                non_null_count,
+                total_rows,
+            ),
+        })
+
+    total_cells = total_rows * len(columns)
+
+    missing_cells = sum(
+        profile["null_count"]
+        for profile in profiles
+    )
+
+    return {
+        "schema": schema,
+        "table": table,
+        "total_rows": total_rows,
+        "total_columns": len(columns),
+        "total_cells": total_cells,
+        "missing_cells": missing_cells,
+        "complete_rows": total_rows - incomplete_rows,
+        "incomplete_rows": incomplete_rows,
+        "columns_with_nulls": sum(
+            profile["null_count"] > 0
+            for profile in profiles
+        ),
+        "overall_completeness": calculate_percentage(
+            total_cells - missing_cells,
+            total_cells,
+        ),
+        "columns": profiles,
+    }

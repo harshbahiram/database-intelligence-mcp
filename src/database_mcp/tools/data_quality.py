@@ -25,3 +25,21 @@ def register_data_quality_tools(mcp: FastMCP) -> None:
             schema=schema,
             limit=limit,
         )
+
+    @mcp.tool()
+    def detect_null_values(
+        ctx: Context,
+        table: str,
+        columns: list[str] | None = None,
+        schema: str = "public",
+    ) -> dict:
+        """Analyze missing values and data completeness."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_quality.detect_null_values(
+            pool=app.pool,
+            table=table,
+            columns=columns,
+            schema=schema,
+        )

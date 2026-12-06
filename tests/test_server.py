@@ -29,4 +29,5 @@ async def test_tool_registration() -> None:
         "detect_missing_foreign_key_indexes",
         "recommend_indexes",
         "detect_duplicates",
+        "detect_null_values",
     } <= names
