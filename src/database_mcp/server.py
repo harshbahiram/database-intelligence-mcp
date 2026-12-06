@@ -1,14 +1,66 @@
-from mcp.server.fastmcp import FastMCP
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+
+from mcp.server.fastmcp import Context, FastMCP
+from psycopg_pool import ConnectionPool
+
+from database_mcp.config import Settings
+from database_mcp.database.connection import create_pool
+from database_mcp.database.health import check_connection
+from database_mcp.tools.schema import register_schema_tools
+from database_mcp.tools.query import register_query_tools
 
 
-mcp = FastMCP(" Database Intelligence MCP")
+@dataclass
+class AppContext:
+    pool: ConnectionPool
+    settings: Settings
+
+
+@asynccontextmanager
+async def lifespan(
+    server: FastMCP,
+) -> AsyncIterator[AppContext]:
+    settings = Settings()
+
+    with create_pool(settings) as pool:
+        pool.wait(timeout=settings.db_connect_timeout)
+
+        yield AppContext(
+            pool=pool,
+            settings=settings,
+        )
+
+
+mcp = FastMCP(
+    "Database Intelligence MCP",
+    lifespan=lifespan,
+)
+
+register_schema_tools(mcp)
+register_query_tools(mcp)
+
 
 @mcp.tool()
-def server_status() -> dict [str, str]:
-    return {"status": "running", "message": "Database Intelligence MCP is operational."}
+def server_status() -> dict[str, str]:
+    """Return the current MCP server status."""
+    return {
+        "status": "running",
+        "message": "Database Intelligence MCP is operational.",
+    }
+
+
+@mcp.tool()
+def test_connection(ctx: Context) -> dict:
+    """Verify database connectivity and retrieve connection information."""
+    pool = ctx.request_context.lifespan_context.pool
+    return check_connection(pool)
+
 
 def main() -> None:
     mcp.run(transport="stdio")
+
 
 if __name__ == "__main__":
     main()
