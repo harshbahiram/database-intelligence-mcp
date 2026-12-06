@@ -10,6 +10,14 @@ def test_server_status() -> None:
 
 async def test_tool_registration() -> None:
     tools = await mcp.list_tools()
-    names = [tool.name for tool in tools]
+    names = {tool.name for tool in tools}
 
-    assert {"server_status", "test_connection"} <= names
+    assert {
+        "server_status",
+        "test_connection",
+        "list_schemas",
+        "list_tables",
+        "describe_table",
+        "get_relationships",
+        "get_table_statistics",
+    } <= names

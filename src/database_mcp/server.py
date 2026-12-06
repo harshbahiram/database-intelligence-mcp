@@ -8,6 +8,7 @@ from psycopg_pool import ConnectionPool
 from database_mcp.config import Settings
 from database_mcp.database.connection import create_pool
 from database_mcp.database.health import check_connection
+from database_mcp.tools.schema import register_schema_tools
 
 
 @dataclass
@@ -27,11 +28,16 @@ mcp = FastMCP(
     lifespan=lifespan,
 )
 
+register_schema_tools(mcp)
+
 
 @mcp.tool()
 def server_status() -> dict[str, str]:
     """Return the current MCP server status."""
-    return {"status": "running"}
+    return {
+        "status": "running",
+        "message": "Database Intelligence MCP is operational.",
+    }
 
 
 @mcp.tool()
