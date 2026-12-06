@@ -151,6 +151,7 @@ def test_connection_recovery_after_denial(
 
     assert result["rows"][0]["value"] == 1
 
+
 @pytest.mark.parametrize(
     "schema",
     [
@@ -174,6 +175,7 @@ def test_preview_system_schema(
             schema=schema,
         )
 
+
 def test_explicit_read_only_transaction(
     pool: ConnectionPool,
 ) -> None:
@@ -185,13 +187,9 @@ def test_explicit_read_only_transaction(
             with conn.transaction():
                 conn.execute("SET TRANSACTION READ ONLY")
 
-                result = conn.execute(
-                    "SHOW transaction_read_only"
-                ).fetchone()
+                result = conn.execute("SHOW transaction_read_only").fetchone()
 
                 assert result["transaction_read_only"] == "on"
         finally:
-            conn.execute(
-                "SET default_transaction_read_only = on"
-            )
+            conn.execute("SET default_transaction_read_only = on")
             conn.commit()

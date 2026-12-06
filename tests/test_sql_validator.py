@@ -98,6 +98,7 @@ def test_prohibited_functions(query: str) -> None:
     with pytest.raises(QueryValidationError):
         validate_sql(query)
 
+
 @pytest.mark.parametrize(
     "query",
     [
