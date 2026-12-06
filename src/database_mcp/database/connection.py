@@ -6,6 +6,14 @@ from database_mcp.config import Settings
 
 
 def create_pool(settings: Settings) -> ConnectionPool:
+    options = " ".join(
+        [
+            "-c default_transaction_read_only=on",
+            f"-c statement_timeout={settings.db_statement_timeout}",
+            "-c search_path=pg_catalog,public",
+        ]
+    )
+
     conninfo = make_conninfo(
         host=settings.db_host,
         port=settings.db_port,
@@ -13,10 +21,7 @@ def create_pool(settings: Settings) -> ConnectionPool:
         user=settings.db_user,
         password=settings.db_password.get_secret_value(),
         connect_timeout=settings.db_connect_timeout,
-        options=(
-            "-c default_transaction_read_only=on "
-            f"-c statement_timeout={settings.db_statement_timeout}"
-        ),
+        options=options,
     )
 
     return ConnectionPool(

@@ -86,6 +86,7 @@ def describe_table(
         "constraints": constraints,
     }
 
+
 def get_relationships(
     pool: ConnectionPool,
     schema: str = "public",
@@ -126,6 +127,7 @@ def get_relationships(
     with pool.connection() as conn:
         return conn.execute(query, (schema,)).fetchall()
 
+
 def get_table_statistics(
     pool: ConnectionPool,
     table: str,
@@ -163,8 +165,6 @@ def get_table_statistics(
         result = conn.execute(query, (schema, table)).fetchone()
 
     if result is None:
-        raise ValueError(
-            f"Table '{schema}.{table}' not found or inaccessible."
-        )
+        raise ValueError(f"Table '{schema}.{table}' not found or inaccessible.")
 
     return result

@@ -12,6 +12,7 @@ dependencies = [
     "mcp[cli]>=1.12,<2",
     "psycopg[binary,pool]>=3.2,<4",
     "pydantic-settings>=2.7,<3",
+    "sqlglot>=26,<30",
 ]
 
 [project.optional-dependencies]

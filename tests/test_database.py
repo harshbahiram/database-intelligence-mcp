@@ -44,3 +44,12 @@ def test_connection_reuse_after_error(pool: ConnectionPool) -> None:
         result = conn.execute("SELECT 1 AS value").fetchone()
 
     assert result["value"] == 1
+
+
+def test_secure_search_path(pool: ConnectionPool) -> None:
+    with pool.connection() as conn:
+        result = conn.execute("SHOW search_path").fetchone()
+
+    schemas = [schema.strip() for schema in result["search_path"].split(",")]
+
+    assert schemas == ["pg_catalog", "public"]

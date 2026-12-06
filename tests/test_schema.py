@@ -1,13 +1,11 @@
 import pytest
 from psycopg_pool import ConnectionPool
-
-from database_mcp.config import Settings
 from database_mcp.database.schema import (
     describe_table,
     list_schemas,
     list_tables,
     get_relationships,
-    get_table_statistics
+    get_table_statistics,
 )
 
 
@@ -87,13 +85,11 @@ def test_describe_table_sql_injection(pool: ConnectionPool) -> None:
     with pytest.raises(ValueError):
         describe_table(pool, "customers'; DROP TABLE customers; --")
 
+
 def test_get_relationships(pool: ConnectionPool) -> None:
     relationships = get_relationships(pool)
 
-    pairs = {
-        (row["source_table"], row["target_table"])
-        for row in relationships
-    }
+    pairs = {(row["source_table"], row["target_table"]) for row in relationships}
 
     assert {
         ("orders", "customers"),
@@ -106,9 +102,9 @@ def test_relationship_columns(pool: ConnectionPool) -> None:
     relationships = get_relationships(pool)
 
     relationship = next(
-        row for row in relationships
-        if row["source_table"] == "orders"
-        and row["target_table"] == "customers"
+        row
+        for row in relationships
+        if row["source_table"] == "orders" and row["target_table"] == "customers"
     )
 
     assert relationship["source_columns"] == ["customer_id"]
@@ -142,6 +138,7 @@ def test_statistics_unknown_table(pool: ConnectionPool) -> None:
 def test_statistics_sql_injection(pool: ConnectionPool) -> None:
     with pytest.raises(ValueError):
         get_table_statistics(pool, "customers' OR '1'='1")
+
 
 def test_composite_foreign_key(pool: ConnectionPool) -> None:
     relationships = get_relationships(pool, "schema_test")

@@ -9,18 +9,28 @@ from database_mcp.config import Settings
 from database_mcp.database.connection import create_pool
 from database_mcp.database.health import check_connection
 from database_mcp.tools.schema import register_schema_tools
+from database_mcp.tools.query import register_query_tools
 
 
 @dataclass
 class AppContext:
     pool: ConnectionPool
+    settings: Settings
 
 
 @asynccontextmanager
-async def lifespan(server: FastMCP) -> AsyncIterator[AppContext]:
-    with create_pool(Settings()) as pool:
-        pool.wait()
-        yield AppContext(pool=pool)
+async def lifespan(
+    server: FastMCP,
+) -> AsyncIterator[AppContext]:
+    settings = Settings()
+
+    with create_pool(settings) as pool:
+        pool.wait(timeout=settings.db_connect_timeout)
+
+        yield AppContext(
+            pool=pool,
+            settings=settings,
+        )
 
 
 mcp = FastMCP(
@@ -29,6 +39,7 @@ mcp = FastMCP(
 )
 
 register_schema_tools(mcp)
+register_query_tools(mcp)
 
 
 @mcp.tool()
