@@ -97,3 +97,23 @@ def test_allowed_functions(query: str) -> None:
 def test_prohibited_functions(query: str) -> None:
     with pytest.raises(QueryValidationError):
         validate_sql(query)
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT * FROM pg_catalog.pg_class",
+        "SELECT * FROM information_schema.tables",
+        "SELECT * FROM pg_catalog.pg_namespace",
+        "SELECT * FROM pg_toast.example",
+        "SELECT * FROM another_db.public.customers",
+        """
+        WITH metadata AS (
+            SELECT * FROM pg_catalog.pg_class
+        )
+        SELECT * FROM metadata
+        """,
+    ],
+)
+def test_prohibited_schema_access(query: str) -> None:
+    with pytest.raises(QueryValidationError):
+        validate_sql(query)
