@@ -11,6 +11,7 @@ from database_mcp.security.sql_validator import (
     QueryValidationError,
 )
 
+
 def test_preview_table(pool: ConnectionPool) -> None:
     result = preview_table(
         pool,
@@ -109,6 +110,7 @@ def test_preview_schema_sql_injection(
             schema="public; DROP SCHEMA public; --",
         )
 
+
 def test_validate_valid_query() -> None:
     result = validate_query(
         Settings(),
@@ -143,6 +145,7 @@ def test_validate_empty_query() -> None:
     result = validate_query(Settings(), "")
 
     assert result["valid"] is False
+
 
 def test_execute_query(pool: ConnectionPool) -> None:
     result = execute_query(
@@ -219,6 +222,7 @@ def test_execute_join_query(pool: ConnectionPool) -> None:
     assert result["row_count"] == 5
     assert result["columns"] == ["id", "name"]
 
+
 @pytest.mark.parametrize(
     "query",
     [
@@ -268,8 +272,6 @@ def test_execute_read_only_transaction(
     assert result["rows"][0]["value"] == 1
 
     with pool.connection() as conn:
-        setting = conn.execute(
-            "SHOW transaction_read_only"
-        ).fetchone()
+        setting = conn.execute("SHOW transaction_read_only").fetchone()
 
     assert setting["transaction_read_only"] == "on"

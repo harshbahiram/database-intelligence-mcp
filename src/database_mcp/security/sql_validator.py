@@ -62,10 +62,13 @@ ALLOWED_FUNCTIONS = frozenset(
     }
 )
 
-BLOCKED_SCHEMAS = frozenset({
-    "pg_catalog",
-    "information_schema",
-})
+BLOCKED_SCHEMAS = frozenset(
+    {
+        "pg_catalog",
+        "information_schema",
+    }
+)
+
 
 def validate_functions(statement: exp.Query) -> None:
     for function in statement.find_all(exp.Func):
@@ -80,6 +83,7 @@ def validate_functions(statement: exp.Query) -> None:
         if name not in ALLOWED_FUNCTIONS:
             raise QueryValidationError(f"Function '{name}' is not allowed.")
 
+
 def validate_tables(statement: exp.Query) -> None:
     """Reject direct access to explicitly named system schemas."""
 
@@ -87,14 +91,11 @@ def validate_tables(statement: exp.Query) -> None:
         schema = table.db.lower()
 
         if schema in BLOCKED_SCHEMAS or schema.startswith("pg_"):
-            raise QueryValidationError(
-                f"Access to schema '{schema}' is not allowed."
-            )
+            raise QueryValidationError(f"Access to schema '{schema}' is not allowed.")
 
         if table.catalog:
-            raise QueryValidationError(
-                "Cross-database references are not allowed."
-            )
+            raise QueryValidationError("Cross-database references are not allowed.")
+
 
 def validate_sql(
     query: str,

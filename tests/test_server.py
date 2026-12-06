@@ -23,4 +23,5 @@ async def test_tool_registration() -> None:
         "preview_table",
         "validate_query",
         "execute_query",
+        "explain_query",
     } <= names

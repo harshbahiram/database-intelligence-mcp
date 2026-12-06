@@ -18,11 +18,10 @@ def resolve_limit(
         limit = settings.query_default_limit
 
     if not 1 <= limit <= settings.query_max_rows:
-        raise ValueError(
-            f"Limit must be between 1 and {settings.query_max_rows}."
-        )
+        raise ValueError(f"Limit must be between 1 and {settings.query_max_rows}.")
 
     return limit
+
 
 def preview_table(
     pool: ConnectionPool,
@@ -37,18 +36,11 @@ def preview_table(
         limit = settings.query_default_limit
 
     if not 1 <= limit <= settings.query_max_rows:
-        raise ValueError(
-            f"Limit must be between 1 and {settings.query_max_rows}."
-        )
+        raise ValueError(f"Limit must be between 1 and {settings.query_max_rows}.")
 
-    if (
-        schema.lower() == "information_schema"
-        or schema.lower().startswith("pg_")
-    ):
-        raise ValueError(
-            "System schema previews are not allowed."
-        )
-    
+    if schema.lower() == "information_schema" or schema.lower().startswith("pg_"):
+        raise ValueError("System schema previews are not allowed.")
+
     column_query = """
         SELECT a.attname AS column_name
         FROM pg_catalog.pg_attribute a
@@ -76,22 +68,12 @@ def preview_table(
             ).fetchall()
 
             if not accessible_columns:
-                raise ValueError(
-                    f"Table '{schema}.{table}' not found or inaccessible."
-                )
+                raise ValueError(f"Table '{schema}.{table}' not found or inaccessible.")
 
-            columns = [
-                row["column_name"]
-                for row in accessible_columns
-            ]
+            columns = [row["column_name"] for row in accessible_columns]
 
-            query = sql.SQL(
-                "SELECT {} FROM {}.{} LIMIT %s"
-            ).format(
-                sql.SQL(", ").join(
-                    sql.Identifier(column)
-                    for column in columns
-                ),
+            query = sql.SQL("SELECT {} FROM {}.{} LIMIT %s").format(
+                sql.SQL(", ").join(sql.Identifier(column) for column in columns),
                 sql.Identifier(schema),
                 sql.Identifier(table),
             )
@@ -109,6 +91,7 @@ def preview_table(
         "row_count": len(rows),
         "limit": limit,
     }
+
 
 def validate_query(
     settings: Settings,
@@ -134,6 +117,7 @@ def validate_query(
         "error": None,
     }
 
+
 def execute_query(
     pool: ConnectionPool,
     settings: Settings,
@@ -146,9 +130,7 @@ def execute_query(
         limit = settings.query_default_limit
 
     if not 1 <= limit <= settings.query_max_rows:
-        raise ValueError(
-            f"Limit must be between 1 and {settings.query_max_rows}."
-        )
+        raise ValueError(f"Limit must be between 1 and {settings.query_max_rows}.")
 
     statement = validate_sql(
         query,
@@ -166,9 +148,7 @@ def execute_query(
 
                 rows = cursor.fetchmany(limit + 1)
 
-                columns = [
-                    column.name for column in cursor.description
-                ]
+                columns = [column.name for column in cursor.description]
 
     truncated = len(rows) > limit
     rows = rows[:limit]
