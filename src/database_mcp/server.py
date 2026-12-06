@@ -10,6 +10,7 @@ from database_mcp.database.connection import create_pool
 from database_mcp.database.health import check_connection
 from database_mcp.tools.schema import register_schema_tools
 from database_mcp.tools.query import register_query_tools
+from database_mcp.tools.data_quality import register_data_quality_tools
 
 
 @dataclass
@@ -41,7 +42,7 @@ mcp = FastMCP(
 register_schema_tools(mcp)
 register_query_tools(mcp)
 register_performance_tools(mcp)
-
+register_data_quality_tools(mcp)
 
 @mcp.tool()
 def server_status() -> dict[str, str]:

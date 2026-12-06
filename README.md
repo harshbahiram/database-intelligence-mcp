@@ -66,3 +66,36 @@ ruff check .
 ruff format --check .
 python -m pip check
 ```
+
+## Performance Intelligence
+
+The server provides PostgreSQL performance auditing through
+deterministic analysis and read-only database inspection.
+
+### Features
+
+- Estimated query execution plan analysis
+- Recursive execution plan interpretation
+- Index metadata discovery
+- Index storage and usage analysis
+- Potentially unused index detection
+- Missing foreign key index detection
+- Composite foreign key coverage analysis
+- Potentially redundant index detection
+- Safe index creation SQL recommendations
+
+### Performance Tools
+
+| MCP Tool | Description |
+|---|---|
+| `explain_query` | Analyze estimated query execution plans |
+| `analyze_indexes` | Inspect database indexes |
+| `get_index_usage_summary` | Summarize index usage and storage |
+| `detect_missing_foreign_key_indexes` | Identify missing index coverage |
+| `recommend_indexes` | Generate optimization recommendations |
+
+All performance recommendations are advisory.
+The server does not automatically modify database indexes.
+
+For architecture, examples, security and limitations, see
+[Performance Intelligence Documentation](docs/performance-intelligence.md).
