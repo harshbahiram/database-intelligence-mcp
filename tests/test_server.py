@@ -33,4 +33,5 @@ async def test_tool_registration() -> None:
         "detect_orphan_records",
         "profile_column",
         "score_table_quality",
+        "generate_data_quality_report",
     } <= names

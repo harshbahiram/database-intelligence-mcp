@@ -3,6 +3,9 @@ from mcp.server.fastmcp import Context, FastMCP
 from database_mcp.database import data_quality as db_quality
 from database_mcp.database.profiling import profile_column as db_profile_column
 from database_mcp.database.quality_score import score_table_quality as db_score_table_quality
+from database_mcp.database.quality_report import (
+    generate_data_quality_report as db_generate_data_quality_report,
+)
 
 
 def register_data_quality_tools(mcp: FastMCP) -> None:
@@ -121,4 +124,29 @@ def register_data_quality_tools(mcp: FastMCP) -> None:
             unique_columns=unique_columns,
             include_integrity=include_integrity,
             weights=weights,
+        )
+
+    @mcp.tool()
+    def generate_data_quality_report(
+        ctx: Context,
+        schema: str = "public",
+        table: str | None = None,
+        unique_columns_by_table: dict[str, list[str]] | None = None,
+        include_integrity: bool = True,
+        weights: dict[str, float] | None = None,
+        max_tables: int = 10,
+    ) -> dict:
+        """Generate a comprehensive table or schema data quality audit."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_generate_data_quality_report(
+            pool=app.pool,
+            settings=app.settings,
+            schema=schema,
+            table=table,
+            unique_columns_by_table=unique_columns_by_table,
+            include_integrity=include_integrity,
+            weights=weights,
+            max_tables=max_tables,
         )
