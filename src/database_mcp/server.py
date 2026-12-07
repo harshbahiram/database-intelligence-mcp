@@ -44,6 +44,7 @@ register_query_tools(mcp)
 register_performance_tools(mcp)
 register_data_quality_tools(mcp)
 
+
 @mcp.tool()
 def server_status() -> dict[str, str]:
     """Return the current MCP server status."""

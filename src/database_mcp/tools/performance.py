@@ -76,4 +76,4 @@ def register_performance_tools(mcp: FastMCP) -> None:
         return db_performance.recommend_indexes(
             pool=app.pool,
             schema=schema,
-        )    
+        )

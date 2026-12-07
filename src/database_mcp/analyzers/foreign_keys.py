@@ -21,7 +21,7 @@ def covers_foreign_key(
     if len(key_columns) < len(columns):
         return False
 
-    leading_columns = key_columns[:len(columns)]
+    leading_columns = key_columns[: len(columns)]
 
     return set(leading_columns) == set(columns)
 
@@ -49,25 +49,21 @@ def find_missing_foreign_key_indexes(
         columns = relationship["source_columns"]
         table_indexes = indexes_by_table.get(key, [])
 
-        if any(
-            covers_foreign_key(index, columns)
-            for index in table_indexes
-        ):
+        if any(covers_foreign_key(index, columns) for index in table_indexes):
             continue
 
-        findings.append({
-            "type": "missing_foreign_key_index",
-            "schema": relationship["source_schema"],
-            "table": relationship["source_table"],
-            "constraint": relationship["constraint_name"],
-            "columns": columns,
-            "referenced_schema": relationship["target_schema"],
-            "referenced_table": relationship["target_table"],
-            "severity": "info",
-            "message": (
-                "No suitable supporting B-tree index was found "
-                "for this foreign key."
-            ),
-        })
+        findings.append(
+            {
+                "type": "missing_foreign_key_index",
+                "schema": relationship["source_schema"],
+                "table": relationship["source_table"],
+                "constraint": relationship["constraint_name"],
+                "columns": columns,
+                "referenced_schema": relationship["target_schema"],
+                "referenced_table": relationship["target_table"],
+                "severity": "info",
+                "message": ("No suitable supporting B-tree index was found for this foreign key."),
+            }
+        )
 
     return findings

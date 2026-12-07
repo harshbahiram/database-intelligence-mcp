@@ -124,7 +124,10 @@ def test_index_on_different_schema() -> None:
 
 
 def test_no_foreign_keys() -> None:
-    assert find_missing_foreign_key_indexes(
-        [],
-        [make_index()],
-    ) == []
+    assert (
+        find_missing_foreign_key_indexes(
+            [],
+            [make_index()],
+        )
+        == []
+    )

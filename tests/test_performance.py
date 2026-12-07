@@ -9,7 +9,7 @@ from database_mcp.database.performance import (
     analyze_indexes,
     get_index_usage_summary,
     detect_missing_foreign_key_indexes,
-    recommend_indexes
+    recommend_indexes,
 )
 
 
@@ -390,6 +390,7 @@ def test_index_usage_classification_consistency(
 
     assert classified == summary["total_indexes"]
 
+
 def test_missing_public_foreign_key_indexes(
     pool: ConnectionPool,
 ) -> None:
@@ -405,10 +406,7 @@ def test_missing_foreign_key_columns(
 ) -> None:
     result = detect_missing_foreign_key_indexes(pool)
 
-    columns = {
-        (finding["table"], tuple(finding["columns"]))
-        for finding in result["findings"]
-    }
+    columns = {(finding["table"], tuple(finding["columns"])) for finding in result["findings"]}
 
     assert ("orders", ("customer_id",)) in columns
     assert ("order_items", ("order_id",)) in columns
@@ -453,10 +451,7 @@ def test_index_key_column_names(
 ) -> None:
     indexes = analyze_indexes(pool, table="customers")
 
-    primary = next(
-        index for index in indexes
-        if index["is_primary"]
-    )
+    primary = next(index for index in indexes if index["is_primary"])
 
     assert primary["key_column_names"] == ["id"]
 
@@ -470,6 +465,7 @@ def test_missing_index_schema_injection(
     )
 
     assert result["findings"] == []
+
 
 def test_public_index_recommendations(
     pool: ConnectionPool,
@@ -492,10 +488,7 @@ def test_recommended_index_sql(
         if recommendation["type"] == "create_index"
     }
 
-    assert (
-        'CREATE INDEX ON "public"."orders" ("customer_id");'
-        in statements
-    )
+    assert 'CREATE INDEX ON "public"."orders" ("customer_id");' in statements
 
 
 def test_redundant_index_recommendation(
@@ -560,9 +553,7 @@ def test_recommendations_summary_consistency(
 
     summary = result["summary"]
 
-    assert summary["total_recommendations"] == len(
-        result["recommendations"]
-    )
+    assert summary["total_recommendations"] == len(result["recommendations"])
 
     assert summary["total_recommendations"] == (
         summary["missing_index_recommendations"]
@@ -580,11 +571,7 @@ def test_recommendations_do_not_modify_database(
 
     after = analyze_indexes(pool)
 
-    assert {
-        index["index_name"] for index in before
-    } == {
-        index["index_name"] for index in after
-    }
+    assert {index["index_name"] for index in before} == {index["index_name"] for index in after}
 
 
 def test_recommendations_restricted_schema(
