@@ -55,9 +55,7 @@ def test_generate_index_sql() -> None:
         ["customer_id"],
     )
 
-    assert result == (
-        'CREATE INDEX ON "public"."orders" ("customer_id");'
-    )
+    assert result == ('CREATE INDEX ON "public"."orders" ("customer_id");')
 
 
 def test_generate_composite_index_sql() -> None:
@@ -67,10 +65,7 @@ def test_generate_composite_index_sql() -> None:
         ["customer_id", "order_date"],
     )
 
-    assert result == (
-        'CREATE INDEX ON "public"."orders" '
-        '("customer_id", "order_date");'
-    )
+    assert result == ('CREATE INDEX ON "public"."orders" ("customer_id", "order_date");')
 
 
 def test_quoted_identifiers() -> None:
@@ -80,10 +75,7 @@ def test_quoted_identifiers() -> None:
         ["Customer ID"],
     )
 
-    assert result == (
-        'CREATE INDEX ON "Sales"."Customer Orders" '
-        '("Customer ID");'
-    )
+    assert result == ('CREATE INDEX ON "Sales"."Customer Orders" ("Customer ID");')
 
 
 def test_identifier_injection_escaping() -> None:
@@ -94,9 +86,7 @@ def test_identifier_injection_escaping() -> None:
     )
 
     assert result == (
-        'CREATE INDEX ON "public".'
-        '"orders""; DROP TABLE customers; --" '
-        '("customer_id");'
+        'CREATE INDEX ON "public"."orders""; DROP TABLE customers; --" ("customer_id");'
     )
 
 
@@ -110,9 +100,7 @@ def test_empty_index_columns() -> None:
 
 
 def test_missing_index_recommendation() -> None:
-    result = recommend_missing_indexes(
-        [make_finding()]
-    )
+    result = recommend_missing_indexes([make_finding()])
 
     assert len(result) == 1
     assert result[0]["type"] == "create_index"
@@ -121,28 +109,34 @@ def test_missing_index_recommendation() -> None:
 
 
 def test_duplicate_recommendations() -> None:
-    result = recommend_missing_indexes([
-        make_finding(),
-        make_finding(),
-    ])
+    result = recommend_missing_indexes(
+        [
+            make_finding(),
+            make_finding(),
+        ]
+    )
 
     assert len(result) == 1
 
 
 def test_composite_recommendation_deduplication() -> None:
-    result = recommend_missing_indexes([
-        make_finding(columns=["a", "b"]),
-        make_finding(columns=["b", "a"]),
-    ])
+    result = recommend_missing_indexes(
+        [
+            make_finding(columns=["a", "b"]),
+            make_finding(columns=["b", "a"]),
+        ]
+    )
 
     assert len(result) == 1
 
 
 def test_different_tables_not_deduplicated() -> None:
-    result = recommend_missing_indexes([
-        make_finding(table="orders"),
-        make_finding(table="invoices"),
-    ])
+    result = recommend_missing_indexes(
+        [
+            make_finding(table="orders"),
+            make_finding(table="invoices"),
+        ]
+    )
 
     assert len(result) == 2
 
@@ -152,10 +146,12 @@ def test_no_missing_index_recommendations() -> None:
 
 
 def test_redundant_index_candidate() -> None:
-    result = find_redundant_indexes([
-        make_index(),
-        make_wider_index(),
-    ])
+    result = find_redundant_indexes(
+        [
+            make_index(),
+            make_wider_index(),
+        ]
+    )
 
     assert len(result) == 1
     assert result[0]["index"] == "orders_customer_idx"
@@ -179,67 +175,81 @@ def test_redundant_index_candidate() -> None:
 def test_protected_or_unsuitable_index(
     overrides: dict,
 ) -> None:
-    result = find_redundant_indexes([
-        make_index(**overrides),
-        make_wider_index(),
-    ])
+    result = find_redundant_indexes(
+        [
+            make_index(**overrides),
+            make_wider_index(),
+        ]
+    )
 
     assert result == []
 
 
 def test_different_index_prefix() -> None:
-    result = find_redundant_indexes([
-        make_index(),
-        make_wider_index(
-            key_columns=["order_date", "customer_id"],
-        ),
-    ])
+    result = find_redundant_indexes(
+        [
+            make_index(),
+            make_wider_index(
+                key_columns=["order_date", "customer_id"],
+            ),
+        ]
+    )
 
     assert result == []
 
 
 def test_different_index_tables() -> None:
-    result = find_redundant_indexes([
-        make_index(),
-        make_wider_index(table="invoices"),
-    ])
+    result = find_redundant_indexes(
+        [
+            make_index(),
+            make_wider_index(table="invoices"),
+        ]
+    )
 
     assert result == []
 
 
 def test_different_index_schemas() -> None:
-    result = find_redundant_indexes([
-        make_index(),
-        make_wider_index(schema="archive"),
-    ])
+    result = find_redundant_indexes(
+        [
+            make_index(),
+            make_wider_index(schema="archive"),
+        ]
+    )
 
     assert result == []
 
 
 def test_equal_length_indexes() -> None:
-    result = find_redundant_indexes([
-        make_index(),
-        make_wider_index(
-            key_columns=["customer_id"],
-        ),
-    ])
+    result = find_redundant_indexes(
+        [
+            make_index(),
+            make_wider_index(
+                key_columns=["customer_id"],
+            ),
+        ]
+    )
 
     assert result == []
 
 
 def test_partial_covering_index() -> None:
-    result = find_redundant_indexes([
-        make_index(),
-        make_wider_index(is_partial=True),
-    ])
+    result = find_redundant_indexes(
+        [
+            make_index(),
+            make_wider_index(is_partial=True),
+        ]
+    )
 
     assert result == []
 
 
 def test_unused_index_recommendation() -> None:
-    result = recommend_unused_indexes([
-        make_index(),
-    ])
+    result = recommend_unused_indexes(
+        [
+            make_index(),
+        ]
+    )
 
     assert len(result) == 1
     assert result[0]["type"] == "review_unused_index"
@@ -251,9 +261,11 @@ def test_unused_index_recommendation() -> None:
     ["used", "protected", "invalid", "unknown"],
 )
 def test_non_unused_indexes(status: str) -> None:
-    result = recommend_unused_indexes([
-        make_index(usage_status=status),
-    ])
+    result = recommend_unused_indexes(
+        [
+            make_index(usage_status=status),
+        ]
+    )
 
     assert result == []
 

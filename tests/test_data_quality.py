@@ -8,6 +8,7 @@ from database_mcp.database.data_quality import (
     detect_null_values,
 )
 
+
 def detect(
     pool: ConnectionPool,
     columns: list[str],
@@ -73,9 +74,7 @@ def test_null_duplicate_group(
     result = detect(pool, ["email"])
 
     assert any(
-        group["values"]["email"] is None
-        and group["occurrences"] == 2
-        for group in result["groups"]
+        group["values"]["email"] is None and group["occurrences"] == 2 for group in result["groups"]
     )
 
 
@@ -208,10 +207,7 @@ def test_summary_consistency(
 ) -> None:
     result = detect(pool, ["name"])
 
-    assert result["excess_duplicate_rows"] == (
-        result["affected_rows"]
-        - result["duplicate_groups"]
-    )
+    assert result["excess_duplicate_rows"] == (result["affected_rows"] - result["duplicate_groups"])
 
 
 def test_connection_recovery(
@@ -223,6 +219,7 @@ def test_connection_recovery(
     result = detect(pool, ["name"])
 
     assert result["duplicate_groups"] == 2
+
 
 def analyze_nulls(
     pool: ConnectionPool,
@@ -253,10 +250,13 @@ def test_calculate_percentage(
     total: int,
     expected: float | None,
 ) -> None:
-    assert calculate_percentage(
-        count,
-        total,
-    ) == expected
+    assert (
+        calculate_percentage(
+            count,
+            total,
+        )
+        == expected
+    )
 
 
 def test_null_analysis_all_columns(
@@ -371,10 +371,7 @@ def test_empty_table(
     assert result["missing_cells"] == 0
     assert result["overall_completeness"] is None
 
-    assert all(
-        profile["null_percentage"] is None
-        for profile in result["columns"]
-    )
+    assert all(profile["null_percentage"] is None for profile in result["columns"])
 
 
 @pytest.mark.parametrize(
@@ -448,10 +445,7 @@ def test_null_analysis_accessible_columns(
         table="accounts",
     )
 
-    columns = {
-        profile["column"]
-        for profile in result["columns"]
-    }
+    columns = {profile["column"] for profile in result["columns"]}
 
     assert columns == {"id", "username"}
 
@@ -461,15 +455,9 @@ def test_null_analysis_summary_consistency(
 ) -> None:
     result = analyze_nulls(pool)
 
-    assert result["missing_cells"] == sum(
-        profile["null_count"]
-        for profile in result["columns"]
-    )
+    assert result["missing_cells"] == sum(profile["null_count"] for profile in result["columns"])
 
-    assert result["total_rows"] == (
-        result["complete_rows"]
-        + result["incomplete_rows"]
-    )
+    assert result["total_rows"] == (result["complete_rows"] + result["incomplete_rows"])
 
 
 def test_null_analysis_connection_recovery(

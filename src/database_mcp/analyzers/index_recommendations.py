@@ -11,15 +11,15 @@ def generate_create_index_sql(
     if not columns:
         raise ValueError("At least one index column is required.")
 
-    return sql.SQL(
-        "CREATE INDEX ON {}.{} ({});"
-    ).format(
-        sql.Identifier(schema),
-        sql.Identifier(table),
-        sql.SQL(", ").join(
-            sql.Identifier(column) for column in columns
-        ),
-    ).as_string()
+    return (
+        sql.SQL("CREATE INDEX ON {}.{} ({});")
+        .format(
+            sql.Identifier(schema),
+            sql.Identifier(table),
+            sql.SQL(", ").join(sql.Identifier(column) for column in columns),
+        )
+        .as_string()
+    )
 
 
 def recommend_missing_indexes(
@@ -46,23 +46,25 @@ def recommend_missing_indexes(
 
         seen.add(key)
 
-        recommendations.append({
-            "type": "create_index",
-            "reason": "missing_foreign_key_index",
-            "schema": schema,
-            "table": table,
-            "columns": columns,
-            "priority": "review",
-            "sql": generate_create_index_sql(
-                schema,
-                table,
-                columns,
-            ),
-            "message": (
-                "Consider adding a supporting index for "
-                "foreign key lookups and integrity checks."
-            ),
-        })
+        recommendations.append(
+            {
+                "type": "create_index",
+                "reason": "missing_foreign_key_index",
+                "schema": schema,
+                "table": table,
+                "columns": columns,
+                "priority": "review",
+                "sql": generate_create_index_sql(
+                    schema,
+                    table,
+                    columns,
+                ),
+                "message": (
+                    "Consider adding a supporting index for "
+                    "foreign key lookups and integrity checks."
+                ),
+            }
+        )
 
     return recommendations
 
@@ -86,19 +88,12 @@ def find_redundant_indexes(
 ) -> list[dict]:
     """Identify potentially overlapping B-tree indexes."""
 
-    candidates = [
-        index for index in indexes
-        if is_redundancy_candidate(index)
-    ]
+    candidates = [index for index in indexes if is_redundancy_candidate(index)]
 
     findings = []
 
     for index in candidates:
-        if (
-            index["is_primary"]
-            or index["is_unique"]
-            or index["supports_constraint"]
-        ):
+        if index["is_primary"] or index["is_unique"] or index["supports_constraint"]:
             continue
 
         keys = index["key_columns"]
@@ -116,24 +111,26 @@ def find_redundant_indexes(
             if len(other_keys) <= len(keys):
                 continue
 
-            if other_keys[:len(keys)] != keys:
+            if other_keys[: len(keys)] != keys:
                 continue
 
-            findings.append({
-                "type": "potentially_redundant_index",
-                "schema": index["schema"],
-                "table": index["table"],
-                "index": index["index_name"],
-                "covering_index": other["index_name"],
-                "columns": keys,
-                "size_bytes": index["size_bytes"],
-                "priority": "review",
-                "message": (
-                    "A wider index has matching leading keys. "
-                    "Review workload, index properties and "
-                    "storage before considering removal."
-                ),
-            })
+            findings.append(
+                {
+                    "type": "potentially_redundant_index",
+                    "schema": index["schema"],
+                    "table": index["table"],
+                    "index": index["index_name"],
+                    "covering_index": other["index_name"],
+                    "columns": keys,
+                    "size_bytes": index["size_bytes"],
+                    "priority": "review",
+                    "message": (
+                        "A wider index has matching leading keys. "
+                        "Review workload, index properties and "
+                        "storage before considering removal."
+                    ),
+                }
+            )
 
             break
 
@@ -154,8 +151,7 @@ def recommend_unused_indexes(
             "size_bytes": index["size_bytes"],
             "priority": "review",
             "message": (
-                "No index scans have been recorded. "
-                "Review workload history before removal."
+                "No index scans have been recorded. Review workload history before removal."
             ),
         }
         for index in indexes

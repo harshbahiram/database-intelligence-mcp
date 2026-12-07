@@ -172,6 +172,7 @@ def get_index_usage_summary(
         ),
     }
 
+
 def detect_missing_foreign_key_indexes(
     pool: ConnectionPool,
     schema: str = "public",
@@ -189,12 +190,11 @@ def detect_missing_foreign_key_indexes(
     return {
         "schema": schema,
         "total_foreign_keys": len(relationships),
-        "covered_foreign_keys": (
-            len(relationships) - len(findings)
-        ),
+        "covered_foreign_keys": (len(relationships) - len(findings)),
         "missing_indexes": len(findings),
         "findings": findings,
     }
+
 
 def recommend_indexes(
     pool: ConnectionPool,
@@ -222,26 +222,16 @@ def recommend_indexes(
         indexes,
     )
 
-    recommendations = (
-        missing_recommendations
-        + redundant_recommendations
-        + unused_recommendations
-    )
+    recommendations = missing_recommendations + redundant_recommendations + unused_recommendations
 
     return {
         "schema": schema,
         "summary": {
             "total_indexes": len(indexes),
             "total_foreign_keys": len(relationships),
-            "missing_index_recommendations": len(
-                missing_recommendations
-            ),
-            "redundant_index_candidates": len(
-                redundant_recommendations
-            ),
-            "unused_index_candidates": len(
-                unused_recommendations
-            ),
+            "missing_index_recommendations": len(missing_recommendations),
+            "redundant_index_candidates": len(redundant_recommendations),
+            "unused_index_candidates": len(unused_recommendations),
             "total_recommendations": len(recommendations),
         },
         "recommendations": recommendations,

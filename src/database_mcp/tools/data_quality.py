@@ -43,3 +43,32 @@ def register_data_quality_tools(mcp: FastMCP) -> None:
             columns=columns,
             schema=schema,
         )
+
+    @mcp.tool()
+    def detect_orphan_records(
+        ctx: Context,
+        source_table: str,
+        source_columns: list[str],
+        target_table: str,
+        target_columns: list[str],
+        source_schema: str = "public",
+        target_schema: str = "public",
+        match_type: str = "simple",
+        limit: int | None = None,
+    ) -> dict:
+        """Detect invalid references between two database tables."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_quality.detect_orphan_records(
+            pool=app.pool,
+            settings=app.settings,
+            source_table=source_table,
+            source_columns=source_columns,
+            target_table=target_table,
+            target_columns=target_columns,
+            source_schema=source_schema,
+            target_schema=target_schema,
+            match_type=match_type,
+            limit=limit,
+        )

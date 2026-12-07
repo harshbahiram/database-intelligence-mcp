@@ -30,4 +30,5 @@ async def test_tool_registration() -> None:
         "recommend_indexes",
         "detect_duplicates",
         "detect_null_values",
+        "detect_orphan_records",
     } <= names
