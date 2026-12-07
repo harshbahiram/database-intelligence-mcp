@@ -9,33 +9,34 @@ from database_mcp.database.data_quality import (
 from database_mcp.database.query import resolve_limit
 
 
-NUMERIC_TYPES = frozenset({
-    "int2",
-    "int4",
-    "int8",
-    "float4",
-    "float8",
-    "numeric",
-})
-
-TEXT_TYPES = frozenset({
-    "text",
-    "varchar",
-    "bpchar",
-})
-
-TEMPORAL_TYPES = frozenset({
-    "date",
-    "timestamp",
-    "timestamptz",
-})
-
-COMPARABLE_TYPES = (
-    NUMERIC_TYPES
-    | TEXT_TYPES
-    | TEMPORAL_TYPES
-    | {"bool", "uuid"}
+NUMERIC_TYPES = frozenset(
+    {
+        "int2",
+        "int4",
+        "int8",
+        "float4",
+        "float8",
+        "numeric",
+    }
 )
+
+TEXT_TYPES = frozenset(
+    {
+        "text",
+        "varchar",
+        "bpchar",
+    }
+)
+
+TEMPORAL_TYPES = frozenset(
+    {
+        "date",
+        "timestamp",
+        "timestamptz",
+    }
+)
+
+COMPARABLE_TYPES = NUMERIC_TYPES | TEXT_TYPES | TEMPORAL_TYPES | {"bool", "uuid"}
 
 
 def classify_column_type(type_name: str) -> str:
@@ -106,56 +107,48 @@ def build_profile_expressions(
 
     expressions = [
         sql.SQL("COUNT(*) AS total_rows"),
-        sql.SQL(
-            "COUNT(*) FILTER (WHERE {} IS NOT NULL) AS non_null_count"
-        ).format(column),
+        sql.SQL("COUNT(*) FILTER (WHERE {} IS NOT NULL) AS non_null_count").format(column),
     ]
 
     if type_name in COMPARABLE_TYPES:
-        expressions.append(
-            sql.SQL(
-                "COUNT(DISTINCT {}) AS distinct_count"
-            ).format(column)
-        )
+        expressions.append(sql.SQL("COUNT(DISTINCT {}) AS distinct_count").format(column))
 
     category = classify_column_type(type_name)
 
     if category in {"numeric", "temporal"}:
-        expressions.extend([
-            sql.SQL("MIN({}) AS minimum").format(column),
-            sql.SQL("MAX({}) AS maximum").format(column),
-        ])
+        expressions.extend(
+            [
+                sql.SQL("MIN({}) AS minimum").format(column),
+                sql.SQL("MAX({}) AS maximum").format(column),
+            ]
+        )
 
     if category == "numeric":
-        expressions.extend([
-            sql.SQL("AVG({}) AS mean").format(column),
-            sql.SQL(
-                "STDDEV_POP({}) AS standard_deviation"
-            ).format(column),
-        ])
+        expressions.extend(
+            [
+                sql.SQL("AVG({}) AS mean").format(column),
+                sql.SQL("STDDEV_POP({}) AS standard_deviation").format(column),
+            ]
+        )
 
     if category == "text":
-        expressions.extend([
-            sql.SQL(
-                "MIN(CHAR_LENGTH({})) AS min_length"
-            ).format(column),
-            sql.SQL(
-                "MAX(CHAR_LENGTH({})) AS max_length"
-            ).format(column),
-            sql.SQL(
-                "AVG(CHAR_LENGTH({})) AS avg_length"
-            ).format(column),
-            sql.SQL("""
+        expressions.extend(
+            [
+                sql.SQL("MIN(CHAR_LENGTH({})) AS min_length").format(column),
+                sql.SQL("MAX(CHAR_LENGTH({})) AS max_length").format(column),
+                sql.SQL("AVG(CHAR_LENGTH({})) AS avg_length").format(column),
+                sql.SQL("""
                 COUNT(*) FILTER (
                     WHERE CHAR_LENGTH({}) = 0
                 ) AS empty_count
             """).format(column),
-            sql.SQL("""
+                sql.SQL("""
                 COUNT(*) FILTER (
                     WHERE {}::text ~ '^[[:space:]]+$'
                 ) AS whitespace_count
             """).format(column),
-        ])
+            ]
+        )
 
     return expressions
 
@@ -175,10 +168,7 @@ def profile_column(
 
     with pool.connection() as conn:
         with conn.transaction():
-            conn.execute(
-                "SET TRANSACTION ISOLATION LEVEL "
-                "REPEATABLE READ, READ ONLY"
-            )
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
 
             validate_columns(
                 conn,
@@ -202,9 +192,7 @@ def profile_column(
                 type_name,
             )
 
-            query = sql.SQL(
-                "SELECT {} FROM {}"
-            ).format(
+            query = sql.SQL("SELECT {} FROM {}").format(
                 sql.SQL(", ").join(expressions),
                 relation,
             )
@@ -213,10 +201,7 @@ def profile_column(
 
             top_values = []
 
-            if (
-                include_top_values
-                and type_name in COMPARABLE_TYPES
-            ):
+            if include_top_values and type_name in COMPARABLE_TYPES:
                 distribution_query = sql.SQL("""
                     SELECT
                         {} AS value,
@@ -272,9 +257,6 @@ def profile_column(
         ),
         "statistics": statistics,
         "top_values": top_values,
-        "top_values_included": (
-            include_top_values
-            and type_name in COMPARABLE_TYPES
-        ),
+        "top_values_included": (include_top_values and type_name in COMPARABLE_TYPES),
         "top_values_limit": limit,
     }

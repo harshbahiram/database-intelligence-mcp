@@ -2,6 +2,8 @@ from mcp.server.fastmcp import Context, FastMCP
 
 from database_mcp.database import data_quality as db_quality
 from database_mcp.database.profiling import profile_column as db_profile_column
+from database_mcp.database.quality_score import score_table_quality as db_score_table_quality
+
 
 def register_data_quality_tools(mcp: FastMCP) -> None:
 
@@ -94,4 +96,29 @@ def register_data_quality_tools(mcp: FastMCP) -> None:
             schema=schema,
             top_values_limit=top_values_limit,
             include_top_values=include_top_values,
+        )
+
+    @mcp.tool()
+    def score_table_quality(
+        ctx: Context,
+        table: str,
+        schema: str = "public",
+        columns: list[str] | None = None,
+        unique_columns: list[str] | None = None,
+        include_integrity: bool = True,
+        weights: dict[str, float] | None = None,
+    ) -> dict:
+        """Calculate an explainable table data quality score."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_score_table_quality(
+            pool=app.pool,
+            settings=app.settings,
+            table=table,
+            schema=schema,
+            columns=columns,
+            unique_columns=unique_columns,
+            include_integrity=include_integrity,
+            weights=weights,
         )

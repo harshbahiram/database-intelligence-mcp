@@ -98,6 +98,11 @@ def get_relationships(
             st.relname AS source_table,
             tn.nspname AS target_schema,
             tt.relname AS target_table,
+            CASE c.confmatchtype
+                WHEN 'f' THEN 'full'
+                WHEN 's' THEN 'simple'
+                ELSE 'unsupported'
+            END AS match_type,
             array_agg(sa.attname ORDER BY k.position) AS source_columns,
             array_agg(ta.attname ORDER BY k.position) AS target_columns
         FROM pg_constraint AS c

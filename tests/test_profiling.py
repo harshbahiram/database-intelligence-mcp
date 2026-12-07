@@ -69,9 +69,7 @@ def test_numeric_statistics(pool: ConnectionPool) -> None:
 def test_standard_deviation(pool: ConnectionPool) -> None:
     statistics = profile(pool, "amount")["statistics"]
 
-    assert float(
-        statistics["standard_deviation"]
-    ) == pytest.approx(141.421356, rel=1e-6)
+    assert float(statistics["standard_deviation"]) == pytest.approx(141.421356, rel=1e-6)
 
 
 def test_numeric_completeness(pool: ConnectionPool) -> None:
@@ -146,10 +144,7 @@ def test_value_distribution(pool: ConnectionPool) -> None:
         include_top_values=True,
     )
 
-    frequencies = {
-        item["value"]: item["frequency"]
-        for item in result["top_values"]
-    }
+    frequencies = {item["value"]: item["frequency"] for item in result["top_values"]}
 
     assert frequencies == {
         "A": 2,
@@ -199,10 +194,7 @@ def test_boolean_profile(pool: ConnectionPool) -> None:
     assert result["category"] == "boolean"
     assert result["distinct_count"] == 2
 
-    frequencies = {
-        item["value"]: item["frequency"]
-        for item in result["top_values"]
-    }
+    frequencies = {item["value"]: item["frequency"] for item in result["top_values"]}
 
     assert frequencies == {
         True: 3,
