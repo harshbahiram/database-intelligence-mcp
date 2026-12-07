@@ -1,7 +1,7 @@
 from mcp.server.fastmcp import Context, FastMCP
 
 from database_mcp.database import data_quality as db_quality
-
+from database_mcp.database.profiling import profile_column as db_profile_column
 
 def register_data_quality_tools(mcp: FastMCP) -> None:
 
@@ -71,4 +71,27 @@ def register_data_quality_tools(mcp: FastMCP) -> None:
             target_schema=target_schema,
             match_type=match_type,
             limit=limit,
+        )
+
+    @mcp.tool()
+    def profile_column(
+        ctx: Context,
+        table: str,
+        column: str,
+        schema: str = "public",
+        top_values_limit: int = 10,
+        include_top_values: bool = False,
+    ) -> dict:
+        """Analyze column statistics, completeness and value distribution."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_profile_column(
+            pool=app.pool,
+            settings=app.settings,
+            table=table,
+            column=column,
+            schema=schema,
+            top_values_limit=top_values_limit,
+            include_top_values=include_top_values,
         )
