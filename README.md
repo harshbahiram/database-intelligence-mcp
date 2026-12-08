@@ -145,3 +145,56 @@ automatically modifying database records.
 See [Data Quality Intelligence](docs/data-quality-intelligence.md)
 for architecture, tool parameters, scoring formulas,
 security controls, testing and known limitations.
+
+## Operational Intelligence
+
+Database Intelligence MCP provides read-only operational
+monitoring and database visualization capabilities.
+
+| Tool | Capability |
+|---|---|
+| `get_database_health` | Database health monitoring |
+| `get_database_size` | Storage utilization analysis |
+| `get_active_connections` | Session and connection monitoring |
+| `analyze_table_maintenance` | VACUUM and ANALYZE recommendations |
+| `get_database_locks` | Lock contention analysis |
+| `generate_er_diagram` | Automatic Mermaid ER diagrams |
+| `generate_audit_report` | Comprehensive database auditing |
+
+### Example AI Assistant Requests
+
+- Analyze the current database health.
+- Identify tables consuming the most storage.
+- Find long-running transactions.
+- Identify tables requiring maintenance.
+- Investigate blocking database sessions.
+- Generate an ER diagram of the public schema.
+- Perform a comprehensive database audit.
+
+### Comprehensive Audit
+
+```json
+{
+    "schema": "public",
+    "sections": [
+        "schema",
+        "performance",
+        "health",
+        "storage",
+        "connections",
+        "maintenance",
+        "locks",
+        "diagram",
+        "data_quality"
+    ],
+    "max_tables": 10,
+    "limit": 20
+}
+```
+
+All operational recommendations are advisory. The server
+does not automatically modify database records, execute
+maintenance commands or terminate database sessions.
+
+For detailed architecture, examples and limitations, see
+[Operational Intelligence Documentation](docs/operational-intelligence.md).
