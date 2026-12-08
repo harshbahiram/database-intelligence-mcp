@@ -1,9 +1,12 @@
 from mcp.server.fastmcp import Context, FastMCP
+
 from database_mcp.database import performance as db_performance
+from database_mcp.security.errors import handle_tool_errors
 
 
 def register_performance_tools(mcp: FastMCP) -> None:
     @mcp.tool()
+    @handle_tool_errors
     def explain_query(
         ctx: Context,
         query: str,
@@ -19,6 +22,7 @@ def register_performance_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def analyze_indexes(
         ctx: Context,
         schema: str = "public",
@@ -35,6 +39,7 @@ def register_performance_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def get_index_usage_summary(
         ctx: Context,
         schema: str = "public",
@@ -51,6 +56,7 @@ def register_performance_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def detect_missing_foreign_key_indexes(
         ctx: Context,
         schema: str = "public",
@@ -65,6 +71,7 @@ def register_performance_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def recommend_indexes(
         ctx: Context,
         schema: str = "public",

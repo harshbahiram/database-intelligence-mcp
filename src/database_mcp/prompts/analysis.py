@@ -17,10 +17,7 @@ def register_analysis_prompts(mcp: FastMCP) -> None:
     def explore_database(schema: str = "public") -> str:
         validate_schema_name(schema)
 
-        schema_uri = (
-            "database://schemas/"
-            + quote(schema, safe="")
-        )
+        schema_uri = "database://schemas/" + quote(schema, safe="")
 
         return dedent(f"""
             Perform a structured database exploration.
@@ -69,10 +66,7 @@ def register_analysis_prompts(mcp: FastMCP) -> None:
         schema_path = quote(schema, safe="")
         table_path = quote(table, safe="")
 
-        table_uri = (
-            f"database://schemas/{schema_path}"
-            f"/tables/{table_path}"
-        )
+        table_uri = f"database://schemas/{schema_path}/tables/{table_path}"
 
         return dedent(f"""
             Perform a detailed database table analysis.
@@ -120,9 +114,7 @@ def register_analysis_prompts(mcp: FastMCP) -> None:
         quality = include_data_quality.strip().lower()
 
         if quality not in {"true", "false"}:
-            raise ValueError(
-                "include_data_quality must be true or false."
-            )
+            raise ValueError("include_data_quality must be true or false.")
 
         sections = [
             "schema",
@@ -138,12 +130,14 @@ def register_analysis_prompts(mcp: FastMCP) -> None:
         if quality == "true":
             sections.append("data_quality")
 
-        arguments = json.dumps({
-            "schema": schema,
-            "sections": sections,
-            "max_tables": 10,
-            "limit": 20,
-        })
+        arguments = json.dumps(
+            {
+                "schema": schema,
+                "sections": sections,
+                "max_tables": 10,
+                "limit": 20,
+            }
+        )
 
         return dedent(f"""
             Perform a comprehensive database intelligence audit.

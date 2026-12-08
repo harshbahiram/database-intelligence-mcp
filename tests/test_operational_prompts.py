@@ -47,9 +47,7 @@ async def test_prompt_registration(prompt_server):
 
     assert len(prompts) == 4
 
-    assert {
-        prompt.name for prompt in prompts
-    } == PROMPT_NAMES
+    assert {prompt.name for prompt in prompts} == PROMPT_NAMES
 
 
 async def test_prompt_descriptions(prompt_server):
@@ -253,9 +251,7 @@ async def test_invalid_schema_rejected(
     name,
     schema,
 ):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         with pytest.raises(McpError):
             await client.get_prompt(
                 name,
@@ -264,21 +260,15 @@ async def test_invalid_schema_rejected(
 
 
 async def test_client_prompt_discovery(prompt_server):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         result = await client.list_prompts()
 
-        assert {
-            prompt.name for prompt in result.prompts
-        } == PROMPT_NAMES
+        assert {prompt.name for prompt in result.prompts} == PROMPT_NAMES
 
 
 @pytest.mark.parametrize("name", sorted(PROMPT_NAMES))
 async def test_client_prompt_generation(prompt_server, name):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         result = await client.get_prompt(name)
 
         assert result.messages
@@ -288,8 +278,6 @@ async def test_client_prompt_generation(prompt_server, name):
 async def test_production_registration():
     prompts = await mcp.list_prompts()
 
-    assert PROMPT_NAMES.issubset({
-        prompt.name for prompt in prompts
-    })
+    assert PROMPT_NAMES.issubset({prompt.name for prompt in prompts})
 
     assert len(prompts) == 10

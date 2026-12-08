@@ -1,4 +1,5 @@
 from psycopg_pool import ConnectionPool
+
 from database_mcp.analyzers.health import analyze_database_health
 
 

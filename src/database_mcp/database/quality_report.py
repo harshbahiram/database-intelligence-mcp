@@ -17,7 +17,6 @@ from database_mcp.config import Settings
 from database_mcp.database.quality_score import score_table_quality
 from database_mcp.database.schema import list_tables
 
-
 logger = logging.getLogger(__name__)
 
 MAX_AUDIT_TABLES = 50

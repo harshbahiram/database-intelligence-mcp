@@ -8,7 +8,6 @@ from database_mcp.database.data_quality import (
 )
 from database_mcp.database.query import resolve_limit
 
-
 NUMERIC_TYPES = frozenset(
     {
         "int2",

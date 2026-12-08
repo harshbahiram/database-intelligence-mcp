@@ -3,12 +3,14 @@ from mcp.server.fastmcp import Context, FastMCP
 from database_mcp.database.audit import (
     generate_audit_report as db_generate_audit_report,
 )
+from database_mcp.security.errors import handle_tool_errors
 
 
 def register_audit_tools(mcp: FastMCP) -> None:
     """Register comprehensive database audit tools."""
 
     @mcp.tool()
+    @handle_tool_errors
     def generate_audit_report(
         ctx: Context,
         schema: str = "public",

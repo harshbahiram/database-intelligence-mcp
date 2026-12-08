@@ -1,16 +1,19 @@
 from mcp.server.fastmcp import Context, FastMCP
 
 from database_mcp.database import schema as db_schema
+from database_mcp.security.errors import handle_tool_errors
 
 
 def register_schema_tools(mcp: FastMCP) -> None:
     @mcp.tool()
+    @handle_tool_errors
     def list_schemas(ctx: Context) -> list[dict]:
         """List accessible non-system database schemas."""
         pool = ctx.request_context.lifespan_context.pool
         return db_schema.list_schemas(pool)
 
     @mcp.tool()
+    @handle_tool_errors
     def list_tables(
         ctx: Context,
         schema: str = "public",
@@ -20,6 +23,7 @@ def register_schema_tools(mcp: FastMCP) -> None:
         return db_schema.list_tables(pool, schema)
 
     @mcp.tool()
+    @handle_tool_errors
     def describe_table(
         ctx: Context,
         table: str,
@@ -39,6 +43,7 @@ def register_schema_tools(mcp: FastMCP) -> None:
         return db_schema.get_relationships(pool, schema)
 
     @mcp.tool()
+    @handle_tool_errors
     def get_table_statistics(
         ctx: Context,
         table: str,

@@ -247,3 +247,26 @@ database operations or apply recommendations.
 See [MCP Resources and Prompts](docs/mcp-resources-and-prompts.md)
 for architecture, resource templates, prompt arguments,
 security considerations, and usage examples.
+
+[![Continuous Integration](https://github.com/harshbahiram/database-intelligence-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/harshbahiram/database-intelligence-mcp/actions/workflows/ci.yml)
+## Continuous Integration
+
+The project uses GitHub Actions to automatically verify
+code quality, security, compatibility, and reliability.
+
+The CI pipeline performs:
+
+- Python 3.12 and 3.13 compatibility testing.
+- Dependency installation and validation.
+- Ruff linting and formatting checks.
+- PostgreSQL initialization using Docker Compose.
+- Unit and database integration testing.
+- SQL security regression testing.
+- MCP protocol integration testing.
+- Statement and branch coverage measurement.
+- Automated test report generation.
+
+The minimum required test coverage is 98%.
+
+Test reports and HTML coverage reports are retained
+as GitHub Actions artifacts for 14 days.

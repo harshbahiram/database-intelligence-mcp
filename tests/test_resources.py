@@ -46,19 +46,13 @@ async def test_resource_uris(resource_server):
 async def test_resource_mime_types(resource_server):
     resources = await resource_server.list_resources()
 
-    assert all(
-        resource.mimeType == "application/json"
-        for resource in resources
-    )
+    assert all(resource.mimeType == "application/json" for resource in resources)
 
 
 async def test_resource_descriptions(resource_server):
     resources = await resource_server.list_resources()
 
-    assert all(
-        resource.description
-        for resource in resources
-    )
+    assert all(resource.description for resource in resources)
 
 
 async def test_server_information(resource_server):
@@ -78,9 +72,7 @@ async def test_server_version(resource_server):
         "database://server/info",
     )
 
-    assert result["version"] == version(
-        "database-intelligence-mcp"
-    )
+    assert result["version"] == version("database-intelligence-mcp")
 
 
 async def test_supported_databases(resource_server):
@@ -145,10 +137,7 @@ async def test_security_limitations(resource_server):
         "database://server/security",
     )
 
-    assert (
-        "SQL validation is defense in depth."
-        in result["limitations"]
-    )
+    assert "SQL validation is defense in depth." in result["limitations"]
 
 
 async def test_no_credentials_exposed(
@@ -194,9 +183,7 @@ async def test_production_tool_count():
     tools = await mcp.list_tools()
 
     assert result["tool_count"] == len(tools)
-    assert result["tools"] == sorted(
-        tool.name for tool in tools
-    )
+    assert result["tools"] == sorted(tool.name for tool in tools)
 
 
 async def test_production_audit_capability():

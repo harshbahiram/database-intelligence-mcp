@@ -2,15 +2,17 @@ from mcp.server.fastmcp import Context, FastMCP
 
 from database_mcp.database import data_quality as db_quality
 from database_mcp.database.profiling import profile_column as db_profile_column
-from database_mcp.database.quality_score import score_table_quality as db_score_table_quality
 from database_mcp.database.quality_report import (
     generate_data_quality_report as db_generate_data_quality_report,
 )
+from database_mcp.database.quality_score import score_table_quality as db_score_table_quality
+from database_mcp.security.errors import handle_tool_errors
 
 
 def register_data_quality_tools(mcp: FastMCP) -> None:
 
     @mcp.tool()
+    @handle_tool_errors
     def detect_duplicates(
         ctx: Context,
         table: str,
@@ -32,6 +34,7 @@ def register_data_quality_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def detect_null_values(
         ctx: Context,
         table: str,
@@ -50,6 +53,7 @@ def register_data_quality_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def detect_orphan_records(
         ctx: Context,
         source_table: str,
@@ -79,6 +83,7 @@ def register_data_quality_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def profile_column(
         ctx: Context,
         table: str,
@@ -102,6 +107,7 @@ def register_data_quality_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def score_table_quality(
         ctx: Context,
         table: str,
@@ -127,6 +133,7 @@ def register_data_quality_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def generate_data_quality_report(
         ctx: Context,
         schema: str = "public",

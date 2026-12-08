@@ -1,21 +1,22 @@
 from psycopg import sql
 from psycopg_pool import ConnectionPool
+
 from database_mcp.analyzers.execution_plan import analyze_execution_plan
-from database_mcp.config import Settings
-from database_mcp.security.sql_validator import validate_sql
-from database_mcp.analyzers.index_usage import (
-    classify_index_usage,
-    summarize_index_usage,
-)
 from database_mcp.analyzers.foreign_keys import (
     find_missing_foreign_key_indexes,
 )
-from database_mcp.database.schema import get_relationships
 from database_mcp.analyzers.index_recommendations import (
     find_redundant_indexes,
     recommend_missing_indexes,
     recommend_unused_indexes,
 )
+from database_mcp.analyzers.index_usage import (
+    classify_index_usage,
+    summarize_index_usage,
+)
+from database_mcp.config import Settings
+from database_mcp.database.schema import get_relationships
+from database_mcp.security.sql_validator import validate_sql
 
 
 def explain_query(

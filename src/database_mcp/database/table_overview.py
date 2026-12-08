@@ -48,9 +48,7 @@ def validate_table_access(
         ).fetchone()
 
     if result is None:
-        raise ValueError(
-            "Table not found, unsupported or inaccessible."
-        )
+        raise ValueError("Table not found, unsupported or inaccessible.")
 
 
 def get_table_overview(
@@ -62,9 +60,7 @@ def get_table_overview(
     """Retrieve comprehensive metadata for an accessible table."""
 
     if not 1 <= limit <= MAX_TABLE_ITEMS:
-        raise ValueError(
-            f"limit must be between 1 and {MAX_TABLE_ITEMS}."
-        )
+        raise ValueError(f"limit must be between 1 and {MAX_TABLE_ITEMS}.")
 
     validate_table_access(pool, schema, table)
 
@@ -94,15 +90,13 @@ def get_table_overview(
     outgoing = [
         item
         for item in relationships
-        if item["source_schema"] == schema
-        and item["source_table"] == table
+        if item["source_schema"] == schema and item["source_table"] == table
     ]
 
     incoming = [
         item
         for item in relationships
-        if item["target_schema"] == schema
-        and item["target_table"] == table
+        if item["target_schema"] == schema and item["target_table"] == table
     ]
 
     columns = metadata["columns"]

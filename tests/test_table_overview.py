@@ -35,10 +35,7 @@ def test_public_tables(pool, table):
 def test_column_metadata(pool):
     result = get_table_overview(pool, "customers")
 
-    names = {
-        item["column_name"]
-        for item in result["columns"]
-    }
+    names = {item["column_name"] for item in result["columns"]}
 
     assert {"id", "name", "email"}.issubset(names)
 
@@ -46,9 +43,7 @@ def test_column_metadata(pool):
 def test_column_count(pool):
     result = get_table_overview(pool, "customers")
 
-    assert result["summary"]["column_count"] == len(
-        result["columns"]
-    )
+    assert result["summary"]["column_count"] == len(result["columns"])
 
 
 def test_constraints(pool):
@@ -60,9 +55,7 @@ def test_constraints(pool):
 def test_constraint_count(pool):
     result = get_table_overview(pool, "customers")
 
-    assert result["summary"]["constraint_count"] == len(
-        result["constraints"]
-    )
+    assert result["summary"]["constraint_count"] == len(result["constraints"])
 
 
 def test_indexes(pool):
@@ -74,18 +67,13 @@ def test_indexes(pool):
 def test_primary_index(pool):
     result = get_table_overview(pool, "customers")
 
-    assert any(
-        item["is_primary"]
-        for item in result["indexes"]
-    )
+    assert any(item["is_primary"] for item in result["indexes"])
 
 
 def test_index_count(pool):
     result = get_table_overview(pool, "customers")
 
-    assert result["summary"]["index_count"] == len(
-        result["indexes"]
-    )
+    assert result["summary"]["index_count"] == len(result["indexes"])
 
 
 def test_table_statistics(pool):
@@ -97,31 +85,21 @@ def test_table_statistics(pool):
 def test_outgoing_relationships(pool):
     result = get_table_overview(pool, "orders")
 
-    assert any(
-        item["target_table"] == "customers"
-        for item in result["relationships"]["outgoing"]
-    )
+    assert any(item["target_table"] == "customers" for item in result["relationships"]["outgoing"])
 
 
 def test_incoming_relationships(pool):
     result = get_table_overview(pool, "customers")
 
-    assert any(
-        item["source_table"] == "orders"
-        for item in result["relationships"]["incoming"]
-    )
+    assert any(item["source_table"] == "orders" for item in result["relationships"]["incoming"])
 
 
 def test_relationship_counts(pool):
     result = get_table_overview(pool, "orders")
 
-    assert result["summary"]["outgoing_relationships"] == len(
-        result["relationships"]["outgoing"]
-    )
+    assert result["summary"]["outgoing_relationships"] == len(result["relationships"]["outgoing"])
 
-    assert result["summary"]["incoming_relationships"] == len(
-        result["relationships"]["incoming"]
-    )
+    assert result["summary"]["incoming_relationships"] == len(result["relationships"]["incoming"])
 
 
 def test_composite_relationship(pool):
@@ -131,10 +109,7 @@ def test_composite_relationship(pool):
         schema="schema_test",
     )
 
-    assert any(
-        len(item["source_columns"]) == 2
-        for item in result["relationships"]["outgoing"]
-    )
+    assert any(len(item["source_columns"]) == 2 for item in result["relationships"]["outgoing"])
 
 
 def test_custom_schema(pool):

@@ -46,3 +46,13 @@ logs/
 Thumbs.db
 
 /docs
+
+# Test coverage artifacts
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+coverage.json
+
+# Automated test reports
+test-results.xml

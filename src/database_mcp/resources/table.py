@@ -13,8 +13,7 @@ def register_table_resources(mcp: FastMCP) -> None:
         "database://schemas/{schema}/tables/{table}",
         name="table_overview",
         description=(
-            "Retrieve table columns, constraints, indexes, "
-            "relationships and estimated statistics."
+            "Retrieve table columns, constraints, indexes, relationships and estimated statistics."
         ),
         mime_type="application/json",
     )
@@ -38,10 +37,7 @@ def register_table_resources(mcp: FastMCP) -> None:
         table_path = quote(table, safe="")
 
         result["links"] = {
-            "self": (
-                f"database://schemas/{schema_path}"
-                f"/tables/{table_path}"
-            ),
+            "self": (f"database://schemas/{schema_path}/tables/{table_path}"),
             "schema": f"database://schemas/{schema_path}",
             "database": "database://overview",
         }

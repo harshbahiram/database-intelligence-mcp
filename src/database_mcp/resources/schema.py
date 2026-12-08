@@ -27,26 +27,24 @@ def register_schema_resources(mcp: FastMCP) -> None:
             pool.wait(timeout=settings.db_connect_timeout)
             schemas = discover_schemas(pool)
 
-        return json.dumps({
-            "total_schemas": len(schemas),
-            "schemas": [
-                {
-                    "schema": item["schema"],
-                    "uri": (
-                        "database://schemas/"
-                        + quote(item["schema"], safe="")
-                    ),
-                }
-                for item in schemas
-            ],
-        })
+        return json.dumps(
+            {
+                "total_schemas": len(schemas),
+                "schemas": [
+                    {
+                        "schema": item["schema"],
+                        "uri": ("database://schemas/" + quote(item["schema"], safe="")),
+                    }
+                    for item in schemas
+                ],
+            }
+        )
 
     @mcp.resource(
         "database://schemas/{schema}",
         name="schema_overview",
         description=(
-            "Retrieve accessible objects and foreign key "
-            "relationships for a database schema."
+            "Retrieve accessible objects and foreign key relationships for a database schema."
         ),
         mime_type="application/json",
     )
@@ -68,9 +66,6 @@ def register_schema_resources(mcp: FastMCP) -> None:
             if item["object_type"] == "table":
                 table_path = quote(item["name"], safe="")
 
-                item["uri"] = (
-                    f"database://schemas/{schema_path}"
-                    f"/tables/{table_path}"
-                )
+                item["uri"] = f"database://schemas/{schema_path}/tables/{table_path}"
 
         return json.dumps(result)
