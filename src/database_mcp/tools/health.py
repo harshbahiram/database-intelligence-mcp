@@ -6,6 +6,10 @@ from database_mcp.database.health import (
 from database_mcp.database.storage import (
     get_database_size as db_get_database_size,
 )
+from database_mcp.database.connections import (
+    get_active_connections as db_get_active_connections,
+)
+
 
 def register_health_tools(mcp: FastMCP) -> None:
     """Register database operational monitoring tools."""
@@ -33,4 +37,27 @@ def register_health_tools(mcp: FastMCP) -> None:
             settings=app.settings,
             schema=schema,
             limit=limit,
+        )
+
+    @mcp.tool()
+    def get_active_connections(
+        ctx: Context,
+        state: str | None = None,
+        limit: int | None = None,
+        long_query_seconds: int = 60,
+        long_transaction_seconds: int = 300,
+        idle_transaction_seconds: int = 60,
+    ) -> dict:
+        """Monitor database sessions and connection health."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_get_active_connections(
+            pool=app.pool,
+            settings=app.settings,
+            state=state,
+            limit=limit,
+            long_query_seconds=long_query_seconds,
+            long_transaction_seconds=long_transaction_seconds,
+            idle_transaction_seconds=idle_transaction_seconds,
         )
