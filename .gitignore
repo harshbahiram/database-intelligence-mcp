@@ -53,3 +53,6 @@ Thumbs.db
 htmlcov/
 coverage.xml
 coverage.json
+
+# Automated test reports
+test-results.xml
