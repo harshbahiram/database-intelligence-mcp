@@ -1,10 +1,12 @@
 from mcp.server.fastmcp import Context, FastMCP
 
 from database_mcp.database import query as db_query
+from database_mcp.security.errors import handle_tool_errors
 
 
 def register_query_tools(mcp: FastMCP) -> None:
     @mcp.tool()
+    @handle_tool_errors
     def preview_table(
         ctx: Context,
         table: str,
@@ -24,6 +26,7 @@ def register_query_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def validate_query(
         ctx: Context,
         query: str,
@@ -38,6 +41,7 @@ def register_query_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
+    @handle_tool_errors
     def execute_query(
         ctx: Context,
         query: str,
