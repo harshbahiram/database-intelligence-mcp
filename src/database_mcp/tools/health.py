@@ -12,6 +12,9 @@ from database_mcp.database.connections import (
 from database_mcp.database.maintenance import (
     analyze_table_maintenance as db_analyze_table_maintenance,
 )
+from database_mcp.database.locks import (
+    get_database_locks as db_get_database_locks,
+)
 
 
 
@@ -83,4 +86,23 @@ def register_health_tools(mcp: FastMCP) -> None:
             schema=schema,
             table=table,
             limit=limit,
+        )
+
+    @mcp.tool()
+    def get_database_locks(
+        ctx: Context,
+        waiting_only: bool = False,
+        limit: int | None = None,
+        long_wait_seconds: int = 30,
+    ) -> dict:
+        """Monitor database locks and blocking transactions."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_get_database_locks(
+            pool=app.pool,
+            settings=app.settings,
+            waiting_only=waiting_only,
+            limit=limit,
+            long_wait_seconds=long_wait_seconds,
         )
