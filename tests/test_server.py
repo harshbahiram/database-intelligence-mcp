@@ -35,4 +35,5 @@ async def test_tool_registration() -> None:
         "score_table_quality",
         "generate_data_quality_report",
         "get_database_health",
+        "get_database_size",
     } <= names
