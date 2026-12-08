@@ -34,10 +34,13 @@ def test_calculate_ratio(
     denominator,
     expected,
 ):
-    assert calculate_ratio(
-        numerator,
-        denominator,
-    ) == expected
+    assert (
+        calculate_ratio(
+            numerator,
+            denominator,
+        )
+        == expected
+    )
 
 
 def test_healthy_database(metrics):
@@ -176,7 +179,4 @@ def test_findings_have_recommendations(metrics):
 
     result = analyze_database_health(metrics)
 
-    assert all(
-        finding["recommendation"]
-        for finding in result["findings"]
-    )
+    assert all(finding["recommendation"] for finding in result["findings"])

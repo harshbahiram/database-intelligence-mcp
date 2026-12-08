@@ -37,20 +37,22 @@ def generate_quality_findings(report: dict) -> list[dict]:
     if total_cells > 0 and missing_cells > 0:
         percentage = missing_cells / total_cells * 100
 
-        findings.append({
-            "type": "missing_values",
-            "schema": schema,
-            "table": table,
-            "severity": classify_severity(percentage),
-            "affected_count": missing_cells,
-            "affected_unit": "cells",
-            "percentage": round(percentage, 2),
-            "message": "Missing values were detected.",
-            "recommendation": (
-                "Review missing values against business requirements "
-                "and correct incomplete records where appropriate."
-            ),
-        })
+        findings.append(
+            {
+                "type": "missing_values",
+                "schema": schema,
+                "table": table,
+                "severity": classify_severity(percentage),
+                "affected_count": missing_cells,
+                "affected_unit": "cells",
+                "percentage": round(percentage, 2),
+                "message": "Missing values were detected.",
+                "recommendation": (
+                    "Review missing values against business requirements "
+                    "and correct incomplete records where appropriate."
+                ),
+            }
+        )
 
     uniqueness = metrics["uniqueness"]
     total_rows = report["total_rows"]
@@ -61,22 +63,24 @@ def generate_quality_findings(report: dict) -> list[dict]:
         if excess > 0:
             percentage = excess / total_rows * 100
 
-            findings.append({
-                "type": "duplicate_records",
-                "schema": schema,
-                "table": table,
-                "columns": uniqueness["columns"],
-                "severity": classify_severity(percentage),
-                "affected_count": excess,
-                "affected_unit": "rows",
-                "percentage": round(percentage, 2),
-                "message": "Duplicate business key values were detected.",
-                "recommendation": (
-                    "Review duplicate groups and resolve duplicates "
-                    "according to business rules. Consider a unique "
-                    "constraint after validating the existing data."
-                ),
-            })
+            findings.append(
+                {
+                    "type": "duplicate_records",
+                    "schema": schema,
+                    "table": table,
+                    "columns": uniqueness["columns"],
+                    "severity": classify_severity(percentage),
+                    "affected_count": excess,
+                    "affected_unit": "rows",
+                    "percentage": round(percentage, 2),
+                    "message": "Duplicate business key values were detected.",
+                    "recommendation": (
+                        "Review duplicate groups and resolve duplicates "
+                        "according to business rules. Consider a unique "
+                        "constraint after validating the existing data."
+                    ),
+                }
+            )
 
     integrity = metrics["referential_integrity"]
 
@@ -89,21 +93,23 @@ def generate_quality_findings(report: dict) -> list[dict]:
 
         percentage = orphans / checked * 100
 
-        findings.append({
-            "type": "orphan_records",
-            "schema": schema,
-            "table": table,
-            "constraint": relationship["constraint"],
-            "severity": classify_severity(percentage),
-            "affected_count": orphans,
-            "affected_unit": "references",
-            "percentage": round(percentage, 2),
-            "message": "Invalid foreign key references were detected.",
-            "recommendation": (
-                "Investigate invalid references and restore "
-                "referential integrity according to business rules."
-            ),
-        })
+        findings.append(
+            {
+                "type": "orphan_records",
+                "schema": schema,
+                "table": table,
+                "constraint": relationship["constraint"],
+                "severity": classify_severity(percentage),
+                "affected_count": orphans,
+                "affected_unit": "references",
+                "percentage": round(percentage, 2),
+                "message": "Invalid foreign key references were detected.",
+                "recommendation": (
+                    "Investigate invalid references and restore "
+                    "referential integrity according to business rules."
+                ),
+            }
+        )
 
     return sorted(
         findings,
@@ -114,10 +120,7 @@ def generate_quality_findings(report: dict) -> list[dict]:
 def summarize_findings(findings: list[dict]) -> dict:
     """Summarize findings by severity."""
 
-    summary = {
-        severity: 0
-        for severity in SEVERITY_ORDER
-    }
+    summary = {severity: 0 for severity in SEVERITY_ORDER}
 
     for finding in findings:
         summary[finding["severity"]] += 1

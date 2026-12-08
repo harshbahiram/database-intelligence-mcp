@@ -1,6 +1,7 @@
 from psycopg_pool import ConnectionPool
 from database_mcp.analyzers.health import analyze_database_health
 
+
 def check_connection(pool: ConnectionPool) -> dict:
     with pool.connection() as conn:
         result = conn.execute("""
@@ -12,6 +13,7 @@ def check_connection(pool: ConnectionPool) -> dict:
         """).fetchone()
 
     return {"status": "connected", "message": "Database connection is healthy.", **result}
+
 
 def get_database_health(pool: ConnectionPool) -> dict:
     """Retrieve PostgreSQL operational health metrics."""
@@ -65,9 +67,7 @@ def get_database_health(pool: ConnectionPool) -> dict:
             metrics = conn.execute(query).fetchone()
 
     if metrics is None:
-        raise RuntimeError(
-            "Database health statistics are unavailable."
-        )
+        raise RuntimeError("Database health statistics are unavailable.")
 
     return {
         "database": metrics["database"],

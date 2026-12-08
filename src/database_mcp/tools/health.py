@@ -17,7 +17,6 @@ from database_mcp.database.locks import (
 )
 
 
-
 def register_health_tools(mcp: FastMCP) -> None:
     """Register database operational monitoring tools."""
 

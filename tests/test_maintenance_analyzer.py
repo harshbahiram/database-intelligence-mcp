@@ -41,9 +41,7 @@ def test_high_dead_tuple_ratio(table):
     result = analyze_table_maintenance(table)
 
     assert result["status"] == "warning"
-    assert result["findings"][0]["type"] == (
-        "high_dead_tuple_ratio"
-    )
+    assert result["findings"][0]["type"] == ("high_dead_tuple_ratio")
 
 
 @pytest.mark.parametrize(
@@ -66,10 +64,7 @@ def test_dead_tuple_thresholds(
 
     result = analyze_table_maintenance(table)
 
-    detected = any(
-        item["type"] == "high_dead_tuple_ratio"
-        for item in result["findings"]
-    )
+    detected = any(item["type"] == "high_dead_tuple_ratio" for item in result["findings"])
 
     assert detected is expected
 
@@ -96,9 +91,7 @@ def test_stale_statistics(table):
 
     result = analyze_table_maintenance(table)
 
-    assert result["findings"][0]["type"] == (
-        "potentially_stale_statistics"
-    )
+    assert result["findings"][0]["type"] == ("potentially_stale_statistics")
 
 
 def test_modifications_with_zero_live_rows(table):
@@ -109,10 +102,7 @@ def test_modifications_with_zero_live_rows(table):
 
     assert result["modification_percentage"] is None
 
-    assert any(
-        item["type"] == "potentially_stale_statistics"
-        for item in result["findings"]
-    )
+    assert any(item["type"] == "potentially_stale_statistics" for item in result["findings"])
 
 
 def test_no_recorded_vacuum(table):
@@ -121,9 +111,7 @@ def test_no_recorded_vacuum(table):
     result = analyze_table_maintenance(table)
 
     assert result["status"] == "review"
-    assert result["findings"][0]["type"] == (
-        "no_recorded_vacuum"
-    )
+    assert result["findings"][0]["type"] == ("no_recorded_vacuum")
 
 
 def test_no_recorded_analyze(table):
@@ -132,9 +120,7 @@ def test_no_recorded_analyze(table):
     result = analyze_table_maintenance(table)
 
     assert result["status"] == "review"
-    assert result["findings"][0]["type"] == (
-        "no_recorded_analyze"
-    )
+    assert result["findings"][0]["type"] == ("no_recorded_analyze")
 
 
 def test_manual_maintenance_history(table):
@@ -174,10 +160,7 @@ def test_findings_have_recommendations(table):
 
     result = analyze_table_maintenance(table)
 
-    assert all(
-        finding["recommendation"]
-        for finding in result["findings"]
-    )
+    assert all(finding["recommendation"] for finding in result["findings"])
 
 
 def test_maintenance_summary(table):
@@ -193,14 +176,10 @@ def test_maintenance_summary(table):
 
     warning = {
         **warning_table,
-        "maintenance": analyze_table_maintenance(
-            warning_table
-        ),
+        "maintenance": analyze_table_maintenance(warning_table),
     }
 
-    result = summarize_maintenance(
-        [healthy, warning]
-    )
+    result = summarize_maintenance([healthy, warning])
 
     assert result["total_tables"] == 2
     assert result["healthy_tables"] == 1
@@ -220,11 +199,13 @@ def test_empty_summary():
 def test_review_table_summary(table):
     table["last_autoanalyze"] = None
 
-    result = summarize_maintenance([
-        {
-            **table,
-            "maintenance": analyze_table_maintenance(table),
-        }
-    ])
+    result = summarize_maintenance(
+        [
+            {
+                **table,
+                "maintenance": analyze_table_maintenance(table),
+            }
+        ]
+    )
 
     assert result["review_tables"] == 1

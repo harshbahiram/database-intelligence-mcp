@@ -21,9 +21,7 @@ def get_database_locks(
     limit = resolve_limit(settings, limit)
 
     if not 1 <= long_wait_seconds <= 86400:
-        raise ValueError(
-            "long_wait_seconds must be between 1 and 86400."
-        )
+        raise ValueError("long_wait_seconds must be between 1 and 86400.")
 
     locks_query = """
         SELECT
@@ -122,22 +120,13 @@ def get_database_locks(
         with conn.transaction():
             conn.execute("SET TRANSACTION READ ONLY")
 
-            database = conn.execute(
-                "SELECT current_database() AS database"
-            ).fetchone()
+            database = conn.execute("SELECT current_database() AS database").fetchone()
 
-            locks = conn.execute(
-                locks_query
-            ).fetchall()
+            locks = conn.execute(locks_query).fetchall()
 
-            relationships = conn.execute(
-                blocking_query
-            ).fetchall()
+            relationships = conn.execute(blocking_query).fetchall()
 
-    filtered = [
-        lock for lock in locks
-        if not waiting_only or not lock["granted"]
-    ]
+    filtered = [lock for lock in locks if not waiting_only or not lock["granted"]]
 
     findings = analyze_lock_contention(
         locks=locks,
@@ -150,16 +139,12 @@ def get_database_locks(
         "waiting_only": waiting_only,
         "long_wait_seconds": long_wait_seconds,
         "summary": summarize_locks(locks),
-        "blocking_summary": summarize_blocking(
-            relationships
-        ),
+        "blocking_summary": summarize_blocking(relationships),
         "matched_locks": len(filtered),
         "returned_locks": len(filtered[:limit]),
         "locks": filtered[:limit],
         "blocking_relationships": relationships[:limit],
-        "blocking_relationships_truncated": (
-            len(relationships) > limit
-        ),
+        "blocking_relationships_truncated": (len(relationships) > limit),
         "finding_count": len(findings),
         "findings": findings[:limit],
         "findings_truncated": len(findings) > limit,

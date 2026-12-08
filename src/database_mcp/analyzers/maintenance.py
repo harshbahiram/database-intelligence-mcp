@@ -17,77 +17,51 @@ def analyze_table_maintenance(table: dict) -> dict:
 
     findings = []
 
-    if (
-        dead >= 1000
-        and dead_ratio is not None
-        and dead_ratio >= 20
-    ):
-        findings.append({
-            "type": "high_dead_tuple_ratio",
-            "severity": "warning",
-            "message": (
-                "The table has a high estimated dead tuple ratio."
-            ),
-            "recommendation": (
-                "Review autovacuum activity and consider "
-                "manual VACUUM if appropriate."
-            ),
-        })
-
-    if (
-        modified >= 1000
-        and (
-            modification_ratio is None
-            or modification_ratio >= 20
+    if dead >= 1000 and dead_ratio is not None and dead_ratio >= 20:
+        findings.append(
+            {
+                "type": "high_dead_tuple_ratio",
+                "severity": "warning",
+                "message": ("The table has a high estimated dead tuple ratio."),
+                "recommendation": (
+                    "Review autovacuum activity and consider manual VACUUM if appropriate."
+                ),
+            }
         )
-    ):
-        findings.append({
-            "type": "potentially_stale_statistics",
-            "severity": "warning",
-            "message": (
-                "Significant modifications have occurred "
-                "since the last ANALYZE."
-            ),
-            "recommendation": (
-                "Review query planner statistics and "
-                "consider running ANALYZE."
-            ),
-        })
 
-    if (
-        live >= 1000
-        and table["last_vacuum"] is None
-        and table["last_autovacuum"] is None
-    ):
-        findings.append({
-            "type": "no_recorded_vacuum",
-            "severity": "info",
-            "message": "No VACUUM history is available.",
-            "recommendation": (
-                "Review table maintenance history "
-                "and autovacuum configuration."
-            ),
-        })
+    if modified >= 1000 and (modification_ratio is None or modification_ratio >= 20):
+        findings.append(
+            {
+                "type": "potentially_stale_statistics",
+                "severity": "warning",
+                "message": ("Significant modifications have occurred since the last ANALYZE."),
+                "recommendation": ("Review query planner statistics and consider running ANALYZE."),
+            }
+        )
 
-    if (
-        live >= 1000
-        and table["last_analyze"] is None
-        and table["last_autoanalyze"] is None
-    ):
-        findings.append({
-            "type": "no_recorded_analyze",
-            "severity": "info",
-            "message": "No ANALYZE history is available.",
-            "recommendation": (
-                "Verify whether table statistics "
-                "have been collected."
-            ),
-        })
+    if live >= 1000 and table["last_vacuum"] is None and table["last_autovacuum"] is None:
+        findings.append(
+            {
+                "type": "no_recorded_vacuum",
+                "severity": "info",
+                "message": "No VACUUM history is available.",
+                "recommendation": (
+                    "Review table maintenance history and autovacuum configuration."
+                ),
+            }
+        )
 
-    if any(
-        finding["severity"] == "warning"
-        for finding in findings
-    ):
+    if live >= 1000 and table["last_analyze"] is None and table["last_autoanalyze"] is None:
+        findings.append(
+            {
+                "type": "no_recorded_analyze",
+                "severity": "info",
+                "message": "No ANALYZE history is available.",
+                "recommendation": ("Verify whether table statistics have been collected."),
+            }
+        )
+
+    if any(finding["severity"] == "warning" for finding in findings):
         status = "warning"
 
     elif findings:
@@ -113,26 +87,14 @@ def summarize_maintenance(tables: list[dict]) -> dict:
 
     return {
         "total_tables": len(tables),
-        "healthy_tables": sum(
-            table["maintenance"]["status"] == "healthy"
-            for table in tables
-        ),
-        "warning_tables": sum(
-            table["maintenance"]["status"] == "warning"
-            for table in tables
-        ),
-        "review_tables": sum(
-            table["maintenance"]["status"] == "review"
-            for table in tables
-        ),
+        "healthy_tables": sum(table["maintenance"]["status"] == "healthy" for table in tables),
+        "warning_tables": sum(table["maintenance"]["status"] == "warning" for table in tables),
+        "review_tables": sum(table["maintenance"]["status"] == "review" for table in tables),
         "total_live_tuples": live,
         "total_dead_tuples": dead,
         "overall_dead_tuple_percentage": calculate_ratio(
             dead,
             live + dead,
         ),
-        "total_findings": sum(
-            table["maintenance"]["finding_count"]
-            for table in tables
-        ),
+        "total_findings": sum(table["maintenance"]["finding_count"] for table in tables),
     }

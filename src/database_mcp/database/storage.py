@@ -22,8 +22,7 @@ def get_database_size(
     limit = resolve_limit(settings, limit)
 
     if schema is not None and (
-        schema.lower() == "information_schema"
-        or schema.lower().startswith("pg_")
+        schema.lower() == "information_schema" or schema.lower().startswith("pg_")
     ):
         raise ValueError("System schemas are not allowed.")
 
@@ -82,10 +81,7 @@ def get_database_size(
 
     with pool.connection() as conn:
         with conn.transaction():
-            conn.execute(
-                "SET TRANSACTION ISOLATION LEVEL "
-                "REPEATABLE READ, READ ONLY"
-            )
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
 
             database = conn.execute(
                 database_query,
@@ -103,25 +99,19 @@ def get_database_size(
     largest_tables = []
 
     for table in tables[:limit]:
-        largest_tables.append({
-            **table,
-            "table_size": format_bytes(
-                table["table_size_bytes"]
-            ),
-            "index_size": format_bytes(
-                table["index_size_bytes"]
-            ),
-            "toast_size": format_bytes(
-                table["toast_size_bytes"]
-            ),
-            "total_size": format_bytes(
-                table["total_size_bytes"]
-            ),
-            "storage_percentage": storage_percentage(
-                table["total_size_bytes"],
-                summary["total_size_bytes"],
-            ),
-        })
+        largest_tables.append(
+            {
+                **table,
+                "table_size": format_bytes(table["table_size_bytes"]),
+                "index_size": format_bytes(table["index_size_bytes"]),
+                "toast_size": format_bytes(table["toast_size_bytes"]),
+                "total_size": format_bytes(table["total_size_bytes"]),
+                "storage_percentage": storage_percentage(
+                    table["total_size_bytes"],
+                    summary["total_size_bytes"],
+                ),
+            }
+        )
 
     findings = analyze_storage(tables)
 

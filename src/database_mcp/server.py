@@ -12,6 +12,7 @@ from database_mcp.tools.schema import register_schema_tools
 from database_mcp.tools.query import register_query_tools
 from database_mcp.tools.data_quality import register_data_quality_tools
 from database_mcp.tools.health import register_health_tools
+from database_mcp.tools.visualization import register_visualization_tools
 
 
 @dataclass
@@ -45,6 +46,8 @@ register_query_tools(mcp)
 register_performance_tools(mcp)
 register_data_quality_tools(mcp)
 register_health_tools(mcp)
+register_visualization_tools(mcp)
+
 
 @mcp.tool()
 def server_status() -> dict[str, str]:

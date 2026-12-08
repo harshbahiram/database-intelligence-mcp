@@ -21,10 +21,7 @@ def analyze_table_maintenance(
 
     limit = resolve_limit(settings, limit)
 
-    if (
-        schema.lower() == "information_schema"
-        or schema.lower().startswith("pg_")
-    ):
+    if schema.lower() == "information_schema" or schema.lower().startswith("pg_"):
         raise ValueError("System schemas are not allowed.")
 
     configuration_query = """
@@ -95,9 +92,7 @@ def analyze_table_maintenance(
         with conn.transaction():
             conn.execute("SET TRANSACTION READ ONLY")
 
-            configuration = conn.execute(
-                configuration_query
-            ).fetchone()
+            configuration = conn.execute(configuration_query).fetchone()
 
             tables = conn.execute(
                 maintenance_query,
@@ -105,9 +100,7 @@ def analyze_table_maintenance(
             ).fetchall()
 
     if table is not None and not tables:
-        raise ValueError(
-            f"Table '{schema}.{table}' not found or inaccessible."
-        )
+        raise ValueError(f"Table '{schema}.{table}' not found or inaccessible.")
 
     for item in tables:
         item["maintenance"] = analyze_metrics(item)
@@ -129,15 +122,16 @@ def analyze_table_maintenance(
     findings = []
 
     if not configuration["autovacuum_enabled"]:
-        findings.append({
-            "type": "autovacuum_disabled",
-            "severity": "warning",
-            "message": "Global autovacuum is disabled.",
-            "recommendation": (
-                "Review the database maintenance strategy "
-                "with a database administrator."
-            ),
-        })
+        findings.append(
+            {
+                "type": "autovacuum_disabled",
+                "severity": "warning",
+                "message": "Global autovacuum is disabled.",
+                "recommendation": (
+                    "Review the database maintenance strategy with a database administrator."
+                ),
+            }
+        )
 
     return {
         "schema": schema,

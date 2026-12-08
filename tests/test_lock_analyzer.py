@@ -116,9 +116,7 @@ def test_multiple_blockers():
 
 
 def test_prepared_transaction_summary():
-    result = summarize_blocking([
-        {"blocked_pid": 102, "blocking_pid": 0}
-    ])
+    result = summarize_blocking([{"blocked_pid": 102, "blocking_pid": 0}])
 
     assert result["prepared_transaction_blockers"]
     assert result["blocking_sessions"] == 0
@@ -142,10 +140,7 @@ def test_long_wait_threshold(
 
     findings = analyze_lock_contention(locks, [])
 
-    detected = any(
-        item["type"] == "long_lock_wait"
-        for item in findings
-    )
+    detected = any(item["type"] == "long_lock_wait" for item in findings)
 
     assert detected is expected
 
@@ -167,10 +162,7 @@ def test_multiple_blocked_sessions(relationships):
         relationships,
     )
 
-    finding = next(
-        item for item in findings
-        if item["type"] == "multiple_blocked_sessions"
-    )
+    finding = next(item for item in findings if item["type"] == "multiple_blocked_sessions")
 
     assert finding["blocking_pid"] == 101
     assert finding["blocked_session_count"] == 2
@@ -187,10 +179,7 @@ def test_duplicate_relationship_not_double_counted():
         relationships,
     )
 
-    assert not any(
-        item["type"] == "multiple_blocked_sessions"
-        for item in findings
-    )
+    assert not any(item["type"] == "multiple_blocked_sessions" for item in findings)
 
 
 def test_prepared_transaction_finding():
@@ -199,9 +188,7 @@ def test_prepared_transaction_finding():
         [{"blocked_pid": 102, "blocking_pid": 0}],
     )
 
-    assert findings[0]["type"] == (
-        "prepared_transaction_blocker"
-    )
+    assert findings[0]["type"] == ("prepared_transaction_blocker")
 
 
 def test_contention_finding(relationships):
@@ -210,10 +197,7 @@ def test_contention_finding(relationships):
         relationships,
     )
 
-    assert any(
-        item["type"] == "lock_contention_detected"
-        for item in findings
-    )
+    assert any(item["type"] == "lock_contention_detected" for item in findings)
 
 
 def test_custom_wait_threshold(locks):
@@ -241,10 +225,7 @@ def test_recommendations(locks, relationships):
         relationships,
     )
 
-    assert all(
-        finding["recommendation"]
-        for finding in findings
-    )
+    assert all(finding["recommendation"] for finding in findings)
 
 
 def test_no_contention():

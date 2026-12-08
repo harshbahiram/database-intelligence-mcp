@@ -30,25 +30,13 @@ def storage_percentage(
 def summarize_storage(tables: list[dict]) -> dict:
     """Aggregate physical table and index storage."""
 
-    table_bytes = sum(
-        table["table_size_bytes"]
-        for table in tables
-    )
+    table_bytes = sum(table["table_size_bytes"] for table in tables)
 
-    index_bytes = sum(
-        table["index_size_bytes"]
-        for table in tables
-    )
+    index_bytes = sum(table["index_size_bytes"] for table in tables)
 
-    toast_bytes = sum(
-        table["toast_size_bytes"]
-        for table in tables
-    )
+    toast_bytes = sum(table["toast_size_bytes"] for table in tables)
 
-    total_bytes = sum(
-        table["total_size_bytes"]
-        for table in tables
-    )
+    total_bytes = sum(table["total_size_bytes"] for table in tables)
 
     return {
         "table_count": len(tables),
@@ -102,10 +90,7 @@ def analyze_storage(tables: list[dict]) -> list[dict]:
 
     findings = []
 
-    total_bytes = sum(
-        table["total_size_bytes"]
-        for table in tables
-    )
+    total_bytes = sum(table["total_size_bytes"] for table in tables)
 
     for table in tables:
         table_bytes = table["table_size_bytes"]
@@ -122,59 +107,44 @@ def analyze_storage(tables: list[dict]) -> list[dict]:
             "table": table["table"],
         }
 
-        if (
-            index_bytes >= 1024**2
-            and index_bytes > table_bytes
-        ):
-            findings.append({
-                **identity,
-                "type": "high_index_storage",
-                "severity": "info",
-                "message": (
-                    "Index storage exceeds table storage."
-                ),
-                "recommendation": (
-                    "Review index usage, redundant indexes "
-                    "and workload requirements."
-                ),
-            })
+        if index_bytes >= 1024**2 and index_bytes > table_bytes:
+            findings.append(
+                {
+                    **identity,
+                    "type": "high_index_storage",
+                    "severity": "info",
+                    "message": ("Index storage exceeds table storage."),
+                    "recommendation": (
+                        "Review index usage, redundant indexes and workload requirements."
+                    ),
+                }
+            )
 
-        if (
-            table_share is not None
-            and table_share >= 50
-            and table["total_size_bytes"] >= 1024**2
-        ):
-            findings.append({
-                **identity,
-                "type": "storage_concentration",
-                "severity": "info",
-                "percentage": table_share,
-                "message": (
-                    "This table occupies at least half "
-                    "of the analyzed storage."
-                ),
-                "recommendation": (
-                    "Review data retention, growth patterns "
-                    "and partitioning requirements."
-                ),
-            })
+        if table_share is not None and table_share >= 50 and table["total_size_bytes"] >= 1024**2:
+            findings.append(
+                {
+                    **identity,
+                    "type": "storage_concentration",
+                    "severity": "info",
+                    "percentage": table_share,
+                    "message": ("This table occupies at least half of the analyzed storage."),
+                    "recommendation": (
+                        "Review data retention, growth patterns and partitioning requirements."
+                    ),
+                }
+            )
 
-        if (
-            toast_bytes >= 1024**2
-            and toast_bytes > table_bytes / 2
-        ):
-            findings.append({
-                **identity,
-                "type": "high_toast_storage",
-                "severity": "info",
-                "message": (
-                    "TOAST accounts for more than half "
-                    "of the table storage."
-                ),
-                "recommendation": (
-                    "Review large text, JSON and binary "
-                    "attributes and retention requirements."
-                ),
-            })
+        if toast_bytes >= 1024**2 and toast_bytes > table_bytes / 2:
+            findings.append(
+                {
+                    **identity,
+                    "type": "high_toast_storage",
+                    "severity": "info",
+                    "message": ("TOAST accounts for more than half of the table storage."),
+                    "recommendation": (
+                        "Review large text, JSON and binary attributes and retention requirements."
+                    ),
+                }
+            )
 
     return findings

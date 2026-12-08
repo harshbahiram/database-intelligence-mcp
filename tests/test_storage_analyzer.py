@@ -89,10 +89,7 @@ def test_toast_not_double_counted(tables):
 
     assert result["toast_size_bytes"] == 12288
 
-    assert result["total_size_bytes"] == (
-        result["table_size_bytes"]
-        + result["index_size_bytes"]
-    )
+    assert result["total_size_bytes"] == (result["table_size_bytes"] + result["index_size_bytes"])
 
 
 def test_index_percentage(tables):
@@ -114,10 +111,7 @@ def test_schema_grouping(tables):
 
     assert len(result) == 2
 
-    schemas = {
-        item["schema"]: item
-        for item in result
-    }
+    schemas = {item["schema"]: item for item in result}
 
     assert schemas["public"]["table_count"] == 2
     assert schemas["analytics"]["table_count"] == 1
@@ -126,10 +120,7 @@ def test_schema_grouping(tables):
 def test_schema_storage_consistency(tables):
     result = summarize_schema_storage(tables)
 
-    assert sum(
-        item["total_size_bytes"]
-        for item in result
-    ) == 81920
+    assert sum(item["total_size_bytes"] for item in result) == 81920
 
 
 def test_schema_ordering(tables):
@@ -147,59 +138,56 @@ def test_small_tables_no_findings(tables):
 
 
 def test_high_index_storage():
-    tables = [{
-        "schema": "public",
-        "table": "events",
-        "table_size_bytes": 1024**2,
-        "index_size_bytes": 2 * 1024**2,
-        "toast_size_bytes": 0,
-        "total_size_bytes": 3 * 1024**2,
-    }]
+    tables = [
+        {
+            "schema": "public",
+            "table": "events",
+            "table_size_bytes": 1024**2,
+            "index_size_bytes": 2 * 1024**2,
+            "toast_size_bytes": 0,
+            "total_size_bytes": 3 * 1024**2,
+        }
+    ]
 
     findings = analyze_storage(tables)
 
-    assert any(
-        item["type"] == "high_index_storage"
-        for item in findings
-    )
+    assert any(item["type"] == "high_index_storage" for item in findings)
 
 
 def test_storage_concentration():
-    tables = [{
-        "schema": "public",
-        "table": "events",
-        "table_size_bytes": 10 * 1024**2,
-        "index_size_bytes": 0,
-        "toast_size_bytes": 0,
-        "total_size_bytes": 10 * 1024**2,
-    }]
+    tables = [
+        {
+            "schema": "public",
+            "table": "events",
+            "table_size_bytes": 10 * 1024**2,
+            "index_size_bytes": 0,
+            "toast_size_bytes": 0,
+            "total_size_bytes": 10 * 1024**2,
+        }
+    ]
 
     findings = analyze_storage(tables)
 
-    finding = next(
-        item for item in findings
-        if item["type"] == "storage_concentration"
-    )
+    finding = next(item for item in findings if item["type"] == "storage_concentration")
 
     assert finding["percentage"] == 100.0
 
 
 def test_high_toast_storage():
-    tables = [{
-        "schema": "public",
-        "table": "documents",
-        "table_size_bytes": 10 * 1024**2,
-        "index_size_bytes": 0,
-        "toast_size_bytes": 8 * 1024**2,
-        "total_size_bytes": 10 * 1024**2,
-    }]
+    tables = [
+        {
+            "schema": "public",
+            "table": "documents",
+            "table_size_bytes": 10 * 1024**2,
+            "index_size_bytes": 0,
+            "toast_size_bytes": 8 * 1024**2,
+            "total_size_bytes": 10 * 1024**2,
+        }
+    ]
 
     findings = analyze_storage(tables)
 
-    assert any(
-        item["type"] == "high_toast_storage"
-        for item in findings
-    )
+    assert any(item["type"] == "high_toast_storage" for item in findings)
 
 
 def test_empty_storage_findings():
@@ -207,18 +195,17 @@ def test_empty_storage_findings():
 
 
 def test_findings_have_recommendations():
-    tables = [{
-        "schema": "public",
-        "table": "events",
-        "table_size_bytes": 1024**2,
-        "index_size_bytes": 2 * 1024**2,
-        "toast_size_bytes": 0,
-        "total_size_bytes": 3 * 1024**2,
-    }]
+    tables = [
+        {
+            "schema": "public",
+            "table": "events",
+            "table_size_bytes": 1024**2,
+            "index_size_bytes": 2 * 1024**2,
+            "toast_size_bytes": 0,
+            "total_size_bytes": 3 * 1024**2,
+        }
+    ]
 
     findings = analyze_storage(tables)
 
-    assert all(
-        finding["recommendation"]
-        for finding in findings
-    )
+    assert all(finding["recommendation"] for finding in findings)

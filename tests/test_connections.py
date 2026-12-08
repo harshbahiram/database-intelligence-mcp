@@ -31,9 +31,7 @@ def test_connection_distribution(pool):
 
     summary = result["summary"]
 
-    assert sum(
-        summary["state_distribution"].values()
-    ) == summary["total_connections"]
+    assert sum(summary["state_distribution"].values()) == summary["total_connections"]
 
 
 def test_idle_session_detection(pool):
@@ -45,10 +43,7 @@ def test_idle_session_detection(pool):
 
         result = connections(pool)
 
-        session = next(
-            item for item in result["connections"]
-            if item["pid"] == pid
-        )
+        session = next(item for item in result["connections"] if item["pid"] == pid)
 
         assert session["state"] == "idle"
 
@@ -62,10 +57,7 @@ def test_idle_transaction_detection(pool):
 
             result = connections(pool)
 
-            session = next(
-                item for item in result["connections"]
-                if item["pid"] == pid
-            )
+            session = next(item for item in result["connections"] if item["pid"] == pid)
 
             assert session["state"] == "idle in transaction"
 
@@ -73,28 +65,19 @@ def test_idle_transaction_detection(pool):
 def test_idle_state_filter(pool):
     result = connections(pool, state="idle")
 
-    assert all(
-        item["state"] == "idle"
-        for item in result["connections"]
-    )
+    assert all(item["state"] == "idle" for item in result["connections"])
 
 
 def test_active_state_filter(pool):
     result = connections(pool, state="active")
 
-    assert all(
-        item["state"] == "active"
-        for item in result["connections"]
-    )
+    assert all(item["state"] == "active" for item in result["connections"])
 
 
 def test_unknown_state_filter(pool):
     result = connections(pool, state="unknown")
 
-    assert all(
-        item["state"] is None
-        for item in result["connections"]
-    )
+    assert all(item["state"] is None for item in result["connections"])
 
 
 def test_invalid_state(pool):
@@ -119,9 +102,7 @@ def test_result_limit(pool):
 def test_truncation_consistency(pool):
     result = connections(pool, limit=1)
 
-    assert result["truncated"] == (
-        result["matched_connections"] > 1
-    )
+    assert result["truncated"] == (result["matched_connections"] > 1)
 
 
 @pytest.mark.parametrize("limit", [0, -1, 10001])
@@ -184,9 +165,7 @@ def test_no_sensitive_query_details(pool):
 def test_findings_consistency(pool):
     result = connections(pool)
 
-    assert result["finding_count"] >= len(
-        result["findings"]
-    )
+    assert result["finding_count"] >= len(result["findings"])
 
 
 def test_connection_recovery(pool):

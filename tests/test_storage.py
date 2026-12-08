@@ -45,27 +45,20 @@ def test_storage_consistency(pool):
     summary = result["summary"]
 
     assert summary["total_size_bytes"] == (
-        summary["table_size_bytes"]
-        + summary["index_size_bytes"]
+        summary["table_size_bytes"] + summary["index_size_bytes"]
     )
 
 
 def test_schema_filter(pool):
     result = storage(pool, schema="public")
 
-    assert all(
-        table["schema"] == "public"
-        for table in result["largest_tables"]
-    )
+    assert all(table["schema"] == "public" for table in result["largest_tables"])
 
 
 def test_largest_tables_order(pool):
     result = storage(pool)
 
-    sizes = [
-        table["total_size_bytes"]
-        for table in result["largest_tables"]
-    ]
+    sizes = [table["total_size_bytes"] for table in result["largest_tables"]]
 
     assert sizes == sorted(sizes, reverse=True)
 
@@ -112,10 +105,7 @@ def test_schema_summary(pool):
 def test_schema_summary_consistency(pool):
     result = storage(pool)
 
-    total = sum(
-        item["total_size_bytes"]
-        for item in result["schemas"]
-    )
+    total = sum(item["total_size_bytes"] for item in result["schemas"])
 
     assert total == result["summary"]["total_size_bytes"]
 
@@ -124,8 +114,7 @@ def test_system_schemas_excluded(pool):
     result = storage(pool)
 
     assert all(
-        not item["schema"].startswith("pg_")
-        and item["schema"] != "information_schema"
+        not item["schema"].startswith("pg_") and item["schema"] != "information_schema"
         for item in result["schemas"]
     )
 
@@ -186,9 +175,7 @@ def test_human_readable_sizes(pool):
 def test_findings_consistency(pool):
     result = storage(pool)
 
-    assert result["finding_count"] >= len(
-        result["findings"]
-    )
+    assert result["finding_count"] >= len(result["findings"])
 
 
 def test_connection_recovery(pool):
@@ -196,4 +183,3 @@ def test_connection_recovery(pool):
         storage(pool, schema="pg_catalog")
 
     assert storage(pool)["database_size_bytes"] > 0
-    

@@ -98,9 +98,7 @@ def test_summary_consistency(pool):
     summary = maintenance(pool)["summary"]
 
     assert summary["total_tables"] == (
-        summary["healthy_tables"]
-        + summary["warning_tables"]
-        + summary["review_tables"]
+        summary["healthy_tables"] + summary["warning_tables"] + summary["review_tables"]
     )
 
 
@@ -108,9 +106,7 @@ def test_dead_tuple_ratio_range(pool):
     result = maintenance(pool)
 
     for table in result["tables"]:
-        ratio = table["maintenance"][
-            "dead_tuple_percentage"
-        ]
+        ratio = table["maintenance"]["dead_tuple_percentage"]
 
         assert ratio is None or 0 <= ratio <= 100
 
@@ -204,10 +200,7 @@ def test_restricted_specific_table(pool):
 def test_findings_consistency(pool):
     result = maintenance(pool, limit=100)
 
-    total = sum(
-        table["maintenance"]["finding_count"]
-        for table in result["tables"]
-    )
+    total = sum(table["maintenance"]["finding_count"] for table in result["tables"])
 
     assert result["summary"]["total_findings"] == total
 
@@ -221,10 +214,7 @@ def test_maintenance_priority_order(pool):
         "healthy": 2,
     }
 
-    values = [
-        priority[table["maintenance"]["status"]]
-        for table in result["tables"]
-    ]
+    values = [priority[table["maintenance"]["status"]] for table in result["tables"]]
 
     assert values == sorted(values)
 

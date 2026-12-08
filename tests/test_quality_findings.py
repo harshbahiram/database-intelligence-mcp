@@ -61,10 +61,7 @@ def test_generate_all_findings(quality_report):
 def test_missing_value_finding(quality_report):
     findings = generate_quality_findings(quality_report)
 
-    finding = next(
-        item for item in findings
-        if item["type"] == "missing_values"
-    )
+    finding = next(item for item in findings if item["type"] == "missing_values")
 
     assert finding["percentage"] == 10.0
     assert finding["affected_count"] == 4
@@ -74,10 +71,7 @@ def test_missing_value_finding(quality_report):
 def test_duplicate_finding(quality_report):
     findings = generate_quality_findings(quality_report)
 
-    finding = next(
-        item for item in findings
-        if item["type"] == "duplicate_records"
-    )
+    finding = next(item for item in findings if item["type"] == "duplicate_records")
 
     assert finding["percentage"] == 30.0
     assert finding["severity"] == "high"
@@ -87,10 +81,7 @@ def test_duplicate_finding(quality_report):
 def test_orphan_finding(quality_report):
     findings = generate_quality_findings(quality_report)
 
-    finding = next(
-        item for item in findings
-        if item["type"] == "orphan_records"
-    )
+    finding = next(item for item in findings if item["type"] == "orphan_records")
 
     assert finding["percentage"] == 50.0
     assert finding["severity"] == "critical"
@@ -99,19 +90,13 @@ def test_orphan_finding(quality_report):
 def test_findings_priority(quality_report):
     findings = generate_quality_findings(quality_report)
 
-    assert [
-        finding["severity"]
-        for finding in findings
-    ] == ["critical", "high", "medium"]
+    assert [finding["severity"] for finding in findings] == ["critical", "high", "medium"]
 
 
 def test_findings_have_recommendations(quality_report):
     findings = generate_quality_findings(quality_report)
 
-    assert all(
-        finding["recommendation"]
-        for finding in findings
-    )
+    assert all(finding["recommendation"] for finding in findings)
 
 
 def test_finding_summary(quality_report):
@@ -141,9 +126,7 @@ def test_clean_table(quality_report):
 
     metrics["completeness"]["missing_cells"] = 0
     metrics["uniqueness"]["excess_duplicate_rows"] = 0
-    metrics["referential_integrity"]["relationships"][0][
-        "orphan_rows"
-    ] = 0
+    metrics["referential_integrity"]["relationships"][0]["orphan_rows"] = 0
 
     assert generate_quality_findings(quality_report) == []
 
@@ -153,10 +136,7 @@ def test_uniqueness_not_evaluated(quality_report):
 
     findings = generate_quality_findings(quality_report)
 
-    assert not any(
-        item["type"] == "duplicate_records"
-        for item in findings
-    )
+    assert not any(item["type"] == "duplicate_records" for item in findings)
 
 
 def test_empty_dataset(quality_report):
@@ -178,8 +158,4 @@ def test_empty_dataset(quality_report):
 def test_finding_scope(quality_report):
     findings = generate_quality_findings(quality_report)
 
-    assert all(
-        item["schema"] == "public"
-        and item["table"] == "customers"
-        for item in findings
-    )
+    assert all(item["schema"] == "public" and item["table"] == "customers" for item in findings)

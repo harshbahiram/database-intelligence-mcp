@@ -29,34 +29,25 @@ def test_lock_summary(pool):
 def test_lock_count_consistency(pool):
     summary = monitor_locks(pool)["summary"]
 
-    assert summary["total_locks"] == (
-        summary["granted_locks"]
-        + summary["waiting_locks"]
-    )
+    assert summary["total_locks"] == (summary["granted_locks"] + summary["waiting_locks"])
 
 
 def test_lock_type_distribution(pool):
     summary = monitor_locks(pool)["summary"]
 
-    assert sum(
-        summary["lock_type_distribution"].values()
-    ) == summary["total_locks"]
+    assert sum(summary["lock_type_distribution"].values()) == summary["total_locks"]
 
 
 def test_lock_mode_distribution(pool):
     summary = monitor_locks(pool)["summary"]
 
-    assert sum(
-        summary["lock_mode_distribution"].values()
-    ) == summary["total_locks"]
+    assert sum(summary["lock_mode_distribution"].values()) == summary["total_locks"]
 
 
 def test_granted_relation_lock(pool):
     with pool.connection() as conn:
         with conn.transaction():
-            conn.execute(
-                "SELECT COUNT(*) FROM public.customers"
-            )
+            conn.execute("SELECT COUNT(*) FROM public.customers")
 
             pid = conn.info.backend_pid
 
@@ -77,10 +68,7 @@ def test_waiting_only_filter(pool):
         waiting_only=True,
     )
 
-    assert all(
-        not lock["granted"]
-        for lock in result["locks"]
-    )
+    assert all(not lock["granted"] for lock in result["locks"])
 
 
 def test_waiting_only_summary(pool):
@@ -89,9 +77,7 @@ def test_waiting_only_summary(pool):
         waiting_only=True,
     )
 
-    assert result["matched_locks"] == (
-        result["summary"]["waiting_locks"]
-    )
+    assert result["matched_locks"] == (result["summary"]["waiting_locks"])
 
 
 def test_result_limit(pool):
@@ -103,9 +89,7 @@ def test_result_limit(pool):
 def test_truncation_consistency(pool):
     result = monitor_locks(pool, limit=1)
 
-    assert result["truncated"] == (
-        result["matched_locks"] > 1
-    )
+    assert result["truncated"] == (result["matched_locks"] > 1)
 
 
 @pytest.mark.parametrize("limit", [0, -1, 10001])
@@ -163,9 +147,7 @@ def test_blocking_result_limit(pool):
 def test_findings_consistency(pool):
     result = monitor_locks(pool)
 
-    assert result["finding_count"] >= len(
-        result["findings"]
-    )
+    assert result["finding_count"] >= len(result["findings"])
 
 
 def test_sensitive_details_not_exposed(pool):

@@ -42,9 +42,7 @@ def get_active_connections(
 
     for name, value in thresholds.items():
         if not 1 <= value <= 86400:
-            raise ValueError(
-                f"{name} must be between 1 and 86400."
-            )
+            raise ValueError(f"{name} must be between 1 and 86400.")
 
     query = """
         SELECT
@@ -124,19 +122,14 @@ def get_active_connections(
         with conn.transaction():
             conn.execute("SET TRANSACTION READ ONLY")
 
-            database = conn.execute(
-                "SELECT current_database() AS database"
-            ).fetchone()
+            database = conn.execute("SELECT current_database() AS database").fetchone()
 
             sessions = conn.execute(query).fetchall()
 
     summary = summarize_connections(sessions)
 
     filtered = [
-        session
-        for session in sessions
-        if state is None
-        or (session["state"] or "unknown") == state
+        session for session in sessions if state is None or (session["state"] or "unknown") == state
     ]
 
     findings = analyze_connections(

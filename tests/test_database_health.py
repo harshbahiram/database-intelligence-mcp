@@ -48,10 +48,7 @@ def test_cache_metrics(pool):
 def test_activity_metrics(pool):
     activity = get_database_health(pool)["activity"]
 
-    assert all(
-        value >= 0
-        for value in activity.values()
-    )
+    assert all(value >= 0 for value in activity.values())
 
 
 def test_temporary_storage(pool):

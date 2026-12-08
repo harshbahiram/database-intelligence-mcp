@@ -98,10 +98,7 @@ def test_long_query_threshold(session, duration, expected):
 
     findings = analyze_connections([session])
 
-    detected = any(
-        item["type"] == "long_running_query"
-        for item in findings
-    )
+    detected = any(item["type"] == "long_running_query" for item in findings)
 
     assert detected is expected
 
@@ -111,10 +108,7 @@ def test_long_transaction(session):
 
     findings = analyze_connections([session])
 
-    assert any(
-        item["type"] == "long_running_transaction"
-        for item in findings
-    )
+    assert any(item["type"] == "long_running_transaction" for item in findings)
 
 
 def test_short_transaction(session):
@@ -209,10 +203,7 @@ def test_recommendations_present(session):
 
     findings = analyze_connections([session])
 
-    assert all(
-        finding["recommendation"]
-        for finding in findings
-    )
+    assert all(finding["recommendation"] for finding in findings)
 
 
 def test_empty_findings():
