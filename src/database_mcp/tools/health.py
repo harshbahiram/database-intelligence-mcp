@@ -9,6 +9,10 @@ from database_mcp.database.storage import (
 from database_mcp.database.connections import (
     get_active_connections as db_get_active_connections,
 )
+from database_mcp.database.maintenance import (
+    analyze_table_maintenance as db_analyze_table_maintenance,
+)
+
 
 
 def register_health_tools(mcp: FastMCP) -> None:
@@ -60,4 +64,23 @@ def register_health_tools(mcp: FastMCP) -> None:
             long_query_seconds=long_query_seconds,
             long_transaction_seconds=long_transaction_seconds,
             idle_transaction_seconds=idle_transaction_seconds,
+        )
+
+    @mcp.tool()
+    def analyze_table_maintenance(
+        ctx: Context,
+        schema: str = "public",
+        table: str | None = None,
+        limit: int | None = None,
+    ) -> dict:
+        """Analyze table maintenance and autovacuum statistics."""
+
+        app = ctx.request_context.lifespan_context
+
+        return db_analyze_table_maintenance(
+            pool=app.pool,
+            settings=app.settings,
+            schema=schema,
+            table=table,
+            limit=limit,
         )
