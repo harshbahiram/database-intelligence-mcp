@@ -34,4 +34,11 @@ async def test_tool_registration() -> None:
         "profile_column",
         "score_table_quality",
         "generate_data_quality_report",
+        "get_database_health",
+        "get_database_size",
+        "get_active_connections",
+        "analyze_table_maintenance",
+        "get_database_locks",
+        "generate_er_diagram",
+        "generate_audit_report",
     } <= names

@@ -11,7 +11,21 @@ from database_mcp.database.health import check_connection
 from database_mcp.tools.schema import register_schema_tools
 from database_mcp.tools.query import register_query_tools
 from database_mcp.tools.data_quality import register_data_quality_tools
-
+from database_mcp.tools.health import register_health_tools
+from database_mcp.tools.visualization import register_visualization_tools
+from database_mcp.tools.audit import register_audit_tools
+from database_mcp.resources.server import register_server_resources
+from database_mcp.resources.database import register_database_resources
+from database_mcp.resources.schema import register_schema_resources
+from database_mcp.resources.table import register_table_resources
+from database_mcp.prompts.analysis import register_analysis_prompts
+from database_mcp.prompts.performance import register_performance_prompts
+from database_mcp.prompts.data_quality import (
+    register_data_quality_prompts,
+)
+from database_mcp.prompts.troubleshooting import (
+    register_troubleshooting_prompts,
+)
 
 @dataclass
 class AppContext:
@@ -43,7 +57,19 @@ register_schema_tools(mcp)
 register_query_tools(mcp)
 register_performance_tools(mcp)
 register_data_quality_tools(mcp)
+register_health_tools(mcp)
+register_visualization_tools(mcp)
+register_audit_tools(mcp)
 
+register_server_resources(mcp)
+register_database_resources(mcp)
+register_schema_resources(mcp)
+register_table_resources(mcp)
+
+register_analysis_prompts(mcp)
+register_performance_prompts(mcp)
+register_data_quality_prompts(mcp)
+register_troubleshooting_prompts(mcp)
 
 @mcp.tool()
 def server_status() -> dict[str, str]:

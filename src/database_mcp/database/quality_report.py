@@ -36,9 +36,7 @@ def generate_data_quality_report(
     """Generate a bounded, read-only data quality audit."""
 
     if not 1 <= max_tables <= MAX_AUDIT_TABLES:
-        raise ValueError(
-            f"max_tables must be between 1 and {MAX_AUDIT_TABLES}."
-        )
+        raise ValueError(f"max_tables must be between 1 and {MAX_AUDIT_TABLES}.")
 
     if schema.lower() == "information_schema" or schema.lower().startswith("pg_"):
         raise ValueError("System schemas are not allowed.")
@@ -54,22 +52,16 @@ def generate_data_quality_report(
 
     if table is not None:
         if table not in available_tables:
-            raise ValueError(
-                f"Table '{schema}.{table}' not found or inaccessible."
-            )
+            raise ValueError(f"Table '{schema}.{table}' not found or inaccessible.")
 
         candidates = [table]
     else:
         candidates = available_tables
 
-    unknown_tables = (
-        unique_columns_by_table.keys() - set(candidates)
-    )
+    unknown_tables = unique_columns_by_table.keys() - set(candidates)
 
     if unknown_tables:
-        raise ValueError(
-            f"Unknown audit tables: {sorted(unknown_tables)}"
-        )
+        raise ValueError(f"Unknown audit tables: {sorted(unknown_tables)}")
 
     selected_tables = candidates[:max_tables]
 
@@ -84,22 +76,20 @@ def generate_data_quality_report(
                 settings=settings,
                 schema=schema,
                 table=table_name,
-                unique_columns=unique_columns_by_table.get(
-                    table_name
-                ),
+                unique_columns=unique_columns_by_table.get(table_name),
                 include_integrity=include_integrity,
                 weights=weights,
             )
 
             table_findings = generate_quality_findings(report)
 
-            reports.append({
-                **report,
-                "findings": table_findings,
-                "finding_summary": summarize_findings(
-                    table_findings
-                ),
-            })
+            reports.append(
+                {
+                    **report,
+                    "findings": table_findings,
+                    "finding_summary": summarize_findings(table_findings),
+                }
+            )
 
             findings.extend(table_findings)
 
@@ -111,31 +101,23 @@ def generate_data_quality_report(
                 type(exc).__name__,
             )
 
-            errors.append({
-                "table": table_name,
-                "error_type": type(exc).__name__,
-                "message": (
-                    "Table audit could not be completed. "
-                    "Review permissions, column mappings "
-                    "and database availability."
-                ),
-            })
+            errors.append(
+                {
+                    "table": table_name,
+                    "error_type": type(exc).__name__,
+                    "message": (
+                        "Table audit could not be completed. "
+                        "Review permissions, column mappings "
+                        "and database availability."
+                    ),
+                }
+            )
 
-    scores = [
-        report["overall_score"]
-        for report in reports
-        if report["overall_score"] is not None
-    ]
+    scores = [report["overall_score"] for report in reports if report["overall_score"] is not None]
 
-    overall_score = (
-        round(sum(scores) / len(scores), 2)
-        if scores
-        else None
-    )
+    overall_score = round(sum(scores) / len(scores), 2) if scores else None
 
-    findings.sort(
-        key=lambda item: SEVERITY_ORDER[item["severity"]]
-    )
+    findings.sort(key=lambda item: SEVERITY_ORDER[item["severity"]])
 
     if not candidates:
         status = "no_tables"
@@ -159,18 +141,12 @@ def generate_data_quality_report(
             "failed_tables": len(errors),
             "skipped_tables": len(candidates) - len(selected_tables),
             "scored_tables": len(scores),
-            "total_rows_audited": sum(
-                report["total_rows"]
-                for report in reports
-            ),
+            "total_rows_audited": sum(report["total_rows"] for report in reports),
             "overall_score": overall_score,
             **classify_quality(overall_score),
             "average_weight_coverage": (
                 round(
-                    sum(
-                        report["weight_coverage_percentage"]
-                        for report in reports
-                    ) / len(reports),
+                    sum(report["weight_coverage_percentage"] for report in reports) / len(reports),
                     2,
                 )
                 if reports

@@ -99,3 +99,151 @@ The server does not automatically modify database indexes.
 
 For architecture, examples, security and limitations, see
 [Performance Intelligence Documentation](docs/performance-intelligence.md).
+
+## Data Quality Intelligence
+
+The server provides automated data quality analysis
+through six dedicated MCP tools.
+
+| Tool | Capability |
+|---|---|
+| `detect_duplicates` | Identify duplicate business records |
+| `detect_null_values` | Analyze missing values and completeness |
+| `detect_orphan_records` | Detect invalid database references |
+| `profile_column` | Generate statistical column profiles |
+| `score_table_quality` | Calculate configurable quality scores |
+| `generate_data_quality_report` | Generate comprehensive quality audits |
+
+### Quality Assessment Dimensions
+
+- Completeness
+- Uniqueness
+- Referential integrity
+
+The scoring engine supports configurable weights,
+quality grades and assessment coverage.
+
+### Example AI Assistant Requests
+
+- Find duplicate customer email addresses.
+- Identify columns containing missing values.
+- Check whether orders reference valid customers.
+- Analyze the statistical distribution of product prices.
+- Calculate the data quality score of the customers table.
+- Audit the public schema and recommend improvements.
+
+### Security
+
+Data quality operations use read-only database access,
+safe SQL construction and permission validation.
+
+The server generates recommendations without
+automatically modifying database records.
+
+### Documentation
+
+See [Data Quality Intelligence](docs/data-quality-intelligence.md)
+for architecture, tool parameters, scoring formulas,
+security controls, testing and known limitations.
+
+## Operational Intelligence
+
+Database Intelligence MCP provides read-only operational
+monitoring and database visualization capabilities.
+
+| Tool | Capability |
+|---|---|
+| `get_database_health` | Database health monitoring |
+| `get_database_size` | Storage utilization analysis |
+| `get_active_connections` | Session and connection monitoring |
+| `analyze_table_maintenance` | VACUUM and ANALYZE recommendations |
+| `get_database_locks` | Lock contention analysis |
+| `generate_er_diagram` | Automatic Mermaid ER diagrams |
+| `generate_audit_report` | Comprehensive database auditing |
+
+### Example AI Assistant Requests
+
+- Analyze the current database health.
+- Identify tables consuming the most storage.
+- Find long-running transactions.
+- Identify tables requiring maintenance.
+- Investigate blocking database sessions.
+- Generate an ER diagram of the public schema.
+- Perform a comprehensive database audit.
+
+### Comprehensive Audit
+
+```json
+{
+    "schema": "public",
+    "sections": [
+        "schema",
+        "performance",
+        "health",
+        "storage",
+        "connections",
+        "maintenance",
+        "locks",
+        "diagram",
+        "data_quality"
+    ],
+    "max_tables": 10,
+    "limit": 20
+}
+```
+
+All operational recommendations are advisory. The server
+does not automatically modify database records, execute
+maintenance commands or terminate database sessions.
+
+For detailed architecture, examples and limitations, see
+[Operational Intelligence Documentation](docs/operational-intelligence.md).
+
+## MCP Resources and Prompts
+
+Database Intelligence MCP supports tools, resources,
+resource templates, and reusable analysis prompts.
+
+### MCP Capabilities
+
+| Capability | Count |
+|---|---:|
+| Database intelligence tools | 28 |
+| Fixed-URI resources | 5 |
+| Dynamic resource templates | 2 |
+| Analysis prompts | 10 |
+
+### Resource Examples
+
+- `database://server/info`
+- `database://server/capabilities`
+- `database://server/security`
+- `database://overview`
+- `database://schemas`
+- `database://schemas/public`
+- `database://schemas/public/tables/customers`
+
+### Available Prompts
+
+| Prompt | Purpose |
+|---|---|
+| explore_database | Database exploration |
+| analyze_table | Detailed table analysis |
+| audit_database | Comprehensive database audit |
+| optimize_query | SQL query optimization |
+| review_indexes | Index optimization |
+| analyze_execution_plan | Execution plan interpretation |
+| audit_data_quality | Data quality assessment |
+| diagnose_database_health | Operational health diagnosis |
+| diagnose_lock_contention | Lock contention investigation |
+| review_database_maintenance | Maintenance assessment |
+
+Prompts provide structured instructions to connected
+AI assistants. They do not automatically execute
+database operations or apply recommendations.
+
+### Documentation
+
+See [MCP Resources and Prompts](docs/mcp-resources-and-prompts.md)
+for architecture, resource templates, prompt arguments,
+security considerations, and usage examples.

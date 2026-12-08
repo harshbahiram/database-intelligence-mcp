@@ -58,10 +58,7 @@ def test_audit_findings(pool):
 
     assert result["finding_summary"]["total_findings"] == 2
 
-    types = {
-        item["type"]
-        for item in result["findings"]
-    }
+    types = {item["type"] for item in result["findings"]}
 
     assert types == {
         "missing_values",
@@ -90,9 +87,7 @@ def test_audit_total_rows(pool):
 def test_report_timestamp(pool):
     result = audit(pool)
 
-    timestamp = datetime.fromisoformat(
-        result["generated_at"]
-    )
+    timestamp = datetime.fromisoformat(result["generated_at"])
 
     assert timestamp.tzinfo is not None
 
@@ -256,9 +251,7 @@ def test_findings_consistency(pool):
         },
     )
 
-    assert result["finding_summary"]["total_findings"] == len(
-        result["findings"]
-    )
+    assert result["finding_summary"]["total_findings"] == len(result["findings"])
 
 
 def test_audit_read_only(pool):
