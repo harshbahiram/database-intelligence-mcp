@@ -292,15 +292,9 @@ async def test_query_json_encoding(prompt_server):
 async def test_query_argument_required(prompt_server, name):
     prompts = await prompt_server.list_prompts()
 
-    prompt = next(
-        item for item in prompts if item.name == name
-    )
+    prompt = next(item for item in prompts if item.name == name)
 
-    argument = next(
-        item
-        for item in prompt.arguments
-        if item.name == "query"
-    )
+    argument = next(item for item in prompt.arguments if item.name == "query")
 
     assert argument.required is True
 
@@ -308,26 +302,18 @@ async def test_query_argument_required(prompt_server, name):
 async def test_production_registration():
     prompts = await mcp.list_prompts()
 
-    assert PROMPT_NAMES.issubset({
-        prompt.name for prompt in prompts
-    })
+    assert PROMPT_NAMES.issubset({prompt.name for prompt in prompts})
 
 
 async def test_client_prompt_discovery(prompt_server):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         result = await client.list_prompts()
 
-        assert {
-            prompt.name for prompt in result.prompts
-        } == PROMPT_NAMES
+        assert {prompt.name for prompt in result.prompts} == PROMPT_NAMES
 
 
 async def test_client_get_prompt(prompt_server):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         result = await client.get_prompt(
             "optimize_query",
             arguments={"query": SAMPLE_QUERY},
@@ -346,9 +332,7 @@ async def test_empty_query_rejected(
     name,
     query,
 ):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         with pytest.raises(McpError):
             await client.get_prompt(
                 name,
@@ -374,9 +358,7 @@ async def test_system_schema_rejected(
     name,
     arguments,
 ):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         with pytest.raises(McpError):
             await client.get_prompt(
                 name,

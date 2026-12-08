@@ -1,15 +1,11 @@
 import logging
 from collections.abc import Callable
 from functools import wraps
-from typing import ParamSpec, TypeVar
 
 from psycopg import Error, errors
 from psycopg_pool import PoolTimeout
 
 logger = logging.getLogger(__name__)
-
-P = ParamSpec("P")
-T = TypeVar("T")
 
 
 def get_safe_error_message(error: Exception) -> str:
@@ -45,7 +41,7 @@ def get_safe_error_message(error: Exception) -> str:
     return "An unexpected internal error occurred."
 
 
-def handle_tool_errors(
+def handle_tool_errors[**P, T](
     function: Callable[P, T],
 ) -> Callable[P, T]:
     """Prevent internal exception details from reaching MCP clients."""
@@ -62,8 +58,6 @@ def handle_tool_errors(
                 type(error).__name__,
             )
 
-            raise RuntimeError(
-                get_safe_error_message(error)
-            ) from None
+            raise RuntimeError(get_safe_error_message(error)) from None
 
     return wrapper

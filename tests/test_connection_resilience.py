@@ -49,9 +49,7 @@ def test_statement_timeout(single_connection_pool):
     with single_connection_pool.connection() as conn:
         with pytest.raises(errors.QueryCanceled):
             with conn.transaction():
-                conn.execute(
-                    "SET LOCAL statement_timeout = '100ms'"
-                )
+                conn.execute("SET LOCAL statement_timeout = '100ms'")
 
                 conn.execute("SELECT pg_sleep(1)")
 
@@ -62,38 +60,28 @@ def test_connection_recovers_after_statement_timeout(
     with single_connection_pool.connection() as conn:
         with pytest.raises(errors.QueryCanceled):
             with conn.transaction():
-                conn.execute(
-                    "SET LOCAL statement_timeout = '100ms'"
-                )
+                conn.execute("SET LOCAL statement_timeout = '100ms'")
 
                 conn.execute("SELECT pg_sleep(1)")
 
-        result = conn.execute(
-            "SELECT 1 AS value"
-        ).fetchone()
+        result = conn.execute("SELECT 1 AS value").fetchone()
 
     assert result["value"] == 1
 
 
 def test_timeout_setting_is_restored(single_connection_pool):
     with single_connection_pool.connection() as conn:
-        original = conn.execute(
-            "SHOW statement_timeout"
-        ).fetchone()
+        original = conn.execute("SHOW statement_timeout").fetchone()
 
     with single_connection_pool.connection() as conn:
         with pytest.raises(errors.QueryCanceled):
             with conn.transaction():
-                conn.execute(
-                    "SET LOCAL statement_timeout = '100ms'"
-                )
+                conn.execute("SET LOCAL statement_timeout = '100ms'")
 
                 conn.execute("SELECT pg_sleep(1)")
 
     with single_connection_pool.connection() as conn:
-        restored = conn.execute(
-            "SHOW statement_timeout"
-        ).fetchone()
+        restored = conn.execute("SHOW statement_timeout").fetchone()
 
     assert restored == original
 
@@ -133,9 +121,7 @@ def test_transaction_recovery(
             with conn.transaction():
                 conn.execute(statement)
 
-        result = conn.execute(
-            "SELECT 42 AS value"
-        ).fetchone()
+        result = conn.execute("SELECT 42 AS value").fetchone()
 
     assert result["value"] == 42
 
@@ -157,9 +143,7 @@ def test_closed_connection_is_replaced(single_connection_pool):
         conn.close()
 
     with single_connection_pool.connection(timeout=5) as conn:
-        result = conn.execute(
-            "SELECT 1 AS value"
-        ).fetchone()
+        result = conn.execute("SELECT 1 AS value").fetchone()
 
     assert result["value"] == 1
 

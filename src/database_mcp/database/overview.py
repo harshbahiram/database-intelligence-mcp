@@ -54,18 +54,11 @@ def get_database_overview(pool: ConnectionPool) -> dict:
 
     with pool.connection() as conn:
         with conn.transaction():
-            conn.execute(
-                "SET TRANSACTION ISOLATION LEVEL "
-                "REPEATABLE READ, READ ONLY"
-            )
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
 
-            database = conn.execute(
-                database_query
-            ).fetchone()
+            database = conn.execute(database_query).fetchone()
 
-            schemas = conn.execute(
-                schema_query
-            ).fetchall()
+            schemas = conn.execute(schema_query).fetchall()
 
     health = get_database_health(pool)
 
@@ -79,18 +72,9 @@ def get_database_overview(pool: ConnectionPool) -> dict:
         "generated_at": datetime.now(UTC).isoformat(),
         "summary": {
             "schema_count": len(schemas),
-            "table_count": sum(
-                item["table_count"]
-                for item in schemas
-            ),
-            "view_count": sum(
-                item["view_count"]
-                for item in schemas
-            ),
-            "materialized_view_count": sum(
-                item["materialized_view_count"]
-                for item in schemas
-            ),
+            "table_count": sum(item["table_count"] for item in schemas),
+            "view_count": sum(item["view_count"] for item in schemas),
+            "materialized_view_count": sum(item["materialized_view_count"] for item in schemas),
         },
         "schemas": schemas,
         "health": {

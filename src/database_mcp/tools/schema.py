@@ -3,6 +3,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from database_mcp.database import schema as db_schema
 from database_mcp.security.errors import handle_tool_errors
 
+
 def register_schema_tools(mcp: FastMCP) -> None:
     @mcp.tool()
     @handle_tool_errors

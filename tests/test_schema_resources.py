@@ -12,29 +12,20 @@ from database_mcp.server import mcp
 async def test_schema_resource_registered():
     resources = await mcp.list_resources()
 
-    assert "database://schemas" in {
-        str(resource.uri)
-        for resource in resources
-    }
+    assert "database://schemas" in {str(resource.uri) for resource in resources}
 
 
 async def test_schema_template_registered():
     templates = await mcp.list_resource_templates()
 
-    assert "database://schemas/{schema}" in {
-        str(template.uriTemplate)
-        for template in templates
-    }
+    assert "database://schemas/{schema}" in {str(template.uriTemplate) for template in templates}
 
 
 async def test_template_metadata():
     templates = await mcp.list_resource_templates()
 
     template = next(
-        item
-        for item in templates
-        if str(item.uriTemplate)
-        == "database://schemas/{schema}"
+        item for item in templates if str(item.uriTemplate) == "database://schemas/{schema}"
     )
 
     assert template.name == "schema_overview"
@@ -43,51 +34,30 @@ async def test_template_metadata():
 
 
 async def test_schema_discovery_resource():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
-        result = await client.read_resource(
-            AnyUrl("database://schemas")
-        )
+    async with create_connected_server_and_client_session(mcp) as client:
+        result = await client.read_resource(AnyUrl("database://schemas"))
 
         data = json.loads(result.contents[0].text)
 
-        assert data["total_schemas"] == len(
-            data["schemas"]
-        )
+        assert data["total_schemas"] == len(data["schemas"])
 
-        assert any(
-            item["schema"] == "public"
-            for item in data["schemas"]
-        )
+        assert any(item["schema"] == "public" for item in data["schemas"])
 
 
 async def test_discovered_resource_uris():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
-        result = await client.read_resource(
-            AnyUrl("database://schemas")
-        )
+    async with create_connected_server_and_client_session(mcp) as client:
+        result = await client.read_resource(AnyUrl("database://schemas"))
 
         data = json.loads(result.contents[0].text)
 
-        public = next(
-            item
-            for item in data["schemas"]
-            if item["schema"] == "public"
-        )
+        public = next(item for item in data["schemas"] if item["schema"] == "public")
 
         assert public["uri"] == "database://schemas/public"
 
 
 async def test_public_schema_resource():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
-        result = await client.read_resource(
-            AnyUrl("database://schemas/public")
-        )
+    async with create_connected_server_and_client_session(mcp) as client:
+        result = await client.read_resource(AnyUrl("database://schemas/public"))
 
         data = json.loads(result.contents[0].text)
 
@@ -105,12 +75,8 @@ async def test_public_schema_resource():
     ],
 )
 async def test_dynamic_schema_resource(schema):
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
-        result = await client.read_resource(
-            AnyUrl(f"database://schemas/{schema}")
-        )
+    async with create_connected_server_and_client_session(mcp) as client:
+        result = await client.read_resource(AnyUrl(f"database://schemas/{schema}"))
 
         data = json.loads(result.contents[0].text)
 
@@ -119,12 +85,8 @@ async def test_dynamic_schema_resource(schema):
 
 
 async def test_restricted_schema_resource():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
-        result = await client.read_resource(
-            AnyUrl("database://schemas/security_test")
-        )
+    async with create_connected_server_and_client_session(mcp) as client:
+        result = await client.read_resource(AnyUrl("database://schemas/security_test"))
 
         data = json.loads(result.contents[0].text)
 
@@ -132,36 +94,23 @@ async def test_restricted_schema_resource():
 
 
 async def test_template_discovery_through_client():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
+    async with create_connected_server_and_client_session(mcp) as client:
         result = await client.list_resource_templates()
 
         assert "database://schemas/{schema}" in {
-            str(template.uriTemplate)
-            for template in result.resourceTemplates
+            str(template.uriTemplate) for template in result.resourceTemplates
         }
 
 
 async def test_follow_discovered_resource():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
-        discovery = await client.read_resource(
-            AnyUrl("database://schemas")
-        )
+    async with create_connected_server_and_client_session(mcp) as client:
+        discovery = await client.read_resource(AnyUrl("database://schemas"))
 
         data = json.loads(discovery.contents[0].text)
 
-        public = next(
-            item
-            for item in data["schemas"]
-            if item["schema"] == "public"
-        )
+        public = next(item for item in data["schemas"] if item["schema"] == "public")
 
-        result = await client.read_resource(
-            AnyUrl(public["uri"])
-        )
+        result = await client.read_resource(AnyUrl(public["uri"]))
 
         overview = json.loads(result.contents[0].text)
 

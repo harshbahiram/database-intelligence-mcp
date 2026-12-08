@@ -13,10 +13,7 @@ def validate_schema_name(schema: str) -> None:
     if not schema or not schema.strip():
         raise ValueError("Schema name cannot be empty.")
 
-    if (
-        schema.lower() == "information_schema"
-        or schema.lower().startswith("pg_")
-    ):
+    if schema.lower() == "information_schema" or schema.lower().startswith("pg_"):
         raise ValueError("System schemas are not allowed.")
 
 
@@ -50,9 +47,7 @@ def get_schema_overview(
     validate_schema_name(schema)
 
     if not 1 <= limit <= MAX_SCHEMA_OBJECTS:
-        raise ValueError(
-            f"limit must be between 1 and {MAX_SCHEMA_OBJECTS}."
-        )
+        raise ValueError(f"limit must be between 1 and {MAX_SCHEMA_OBJECTS}.")
 
     schema_query = """
         SELECT n.oid AS schema_oid
@@ -97,10 +92,7 @@ def get_schema_overview(
 
     with pool.connection() as conn:
         with conn.transaction():
-            conn.execute(
-                "SET TRANSACTION ISOLATION LEVEL "
-                "REPEATABLE READ, READ ONLY"
-            )
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
 
             metadata = conn.execute(
                 schema_query,
@@ -108,9 +100,7 @@ def get_schema_overview(
             ).fetchone()
 
             if metadata is None:
-                raise ValueError(
-                    f"Schema '{schema}' not found or inaccessible."
-                )
+                raise ValueError(f"Schema '{schema}' not found or inaccessible.")
 
             objects = conn.execute(
                 objects_query,
@@ -122,28 +112,17 @@ def get_schema_overview(
     summary = {
         "total_objects": len(objects),
         "tables": sum(
-            item["object_type"] in {
+            item["object_type"]
+            in {
                 "table",
                 "partitioned_table",
             }
             for item in objects
         ),
-        "views": sum(
-            item["object_type"] == "view"
-            for item in objects
-        ),
-        "materialized_views": sum(
-            item["object_type"] == "materialized_view"
-            for item in objects
-        ),
-        "foreign_tables": sum(
-            item["object_type"] == "foreign_table"
-            for item in objects
-        ),
-        "total_columns": sum(
-            item["column_count"]
-            for item in objects
-        ),
+        "views": sum(item["object_type"] == "view" for item in objects),
+        "materialized_views": sum(item["object_type"] == "materialized_view" for item in objects),
+        "foreign_tables": sum(item["object_type"] == "foreign_table" for item in objects),
+        "total_columns": sum(item["column_count"] for item in objects),
         "foreign_keys": len(relationships),
     }
 
@@ -160,9 +139,7 @@ def get_schema_overview(
         ),
         "limit": limit,
         "objects_truncated": len(objects) > limit,
-        "relationships_truncated": (
-            len(relationships) > limit
-        ),
+        "relationships_truncated": (len(relationships) > limit),
         "note": (
             "Only objects with table-level SELECT permission "
             "are included. Relationships are collected "

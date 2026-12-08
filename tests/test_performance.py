@@ -2,15 +2,14 @@ import pytest
 from psycopg_pool import ConnectionPool
 
 from database_mcp.config import Settings
-from database_mcp.database.performance import explain_query
-from database_mcp.security.sql_validator import QueryValidationError
 from database_mcp.database.performance import (
-    explain_query,
     analyze_indexes,
-    get_index_usage_summary,
     detect_missing_foreign_key_indexes,
+    explain_query,
+    get_index_usage_summary,
     recommend_indexes,
 )
+from database_mcp.security.sql_validator import QueryValidationError
 
 
 def test_explain_query(pool: ConnectionPool) -> None:

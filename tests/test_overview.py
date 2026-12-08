@@ -38,9 +38,7 @@ def test_database_size(pool):
 def test_generated_timestamp(pool):
     result = get_database_overview(pool)
 
-    timestamp = datetime.fromisoformat(
-        result["generated_at"]
-    )
+    timestamp = datetime.fromisoformat(result["generated_at"])
 
     assert timestamp.tzinfo is not None
 
@@ -48,10 +46,7 @@ def test_generated_timestamp(pool):
 def test_public_schema_exists(pool):
     result = get_database_overview(pool)
 
-    schemas = {
-        item["schema"]
-        for item in result["schemas"]
-    }
+    schemas = {item["schema"] for item in result["schemas"]}
 
     assert "public" in schemas
 
@@ -59,11 +54,7 @@ def test_public_schema_exists(pool):
 def test_public_table_count(pool):
     result = get_database_overview(pool)
 
-    public = next(
-        item
-        for item in result["schemas"]
-        if item["schema"] == "public"
-    )
+    public = next(item for item in result["schemas"] if item["schema"] == "public")
 
     assert public["table_count"] == 4
 
@@ -71,35 +62,28 @@ def test_public_table_count(pool):
 def test_schema_count_consistency(pool):
     result = get_database_overview(pool)
 
-    assert result["summary"]["schema_count"] == len(
-        result["schemas"]
-    )
+    assert result["summary"]["schema_count"] == len(result["schemas"])
 
 
 def test_table_count_consistency(pool):
     result = get_database_overview(pool)
 
     assert result["summary"]["table_count"] == sum(
-        item["table_count"]
-        for item in result["schemas"]
+        item["table_count"] for item in result["schemas"]
     )
 
 
 def test_view_count_consistency(pool):
     result = get_database_overview(pool)
 
-    assert result["summary"]["view_count"] == sum(
-        item["view_count"]
-        for item in result["schemas"]
-    )
+    assert result["summary"]["view_count"] == sum(item["view_count"] for item in result["schemas"])
 
 
 def test_materialized_view_count_consistency(pool):
     result = get_database_overview(pool)
 
     assert result["summary"]["materialized_view_count"] == sum(
-        item["materialized_view_count"]
-        for item in result["schemas"]
+        item["materialized_view_count"] for item in result["schemas"]
     )
 
 
@@ -114,11 +98,7 @@ def test_system_schemas_excluded(pool):
 def test_restricted_table_excluded(pool):
     result = get_database_overview(pool)
 
-    security = next(
-        item
-        for item in result["schemas"]
-        if item["schema"] == "security_test"
-    )
+    security = next(item for item in result["schemas"] if item["schema"] == "security_test")
 
     assert security["table_count"] == 0
 
@@ -126,10 +106,7 @@ def test_restricted_table_excluded(pool):
 def test_schema_ordering(pool):
     result = get_database_overview(pool)
 
-    schemas = [
-        item["schema"]
-        for item in result["schemas"]
-    ]
+    schemas = [item["schema"] for item in result["schemas"]]
 
     assert schemas == sorted(schemas)
 

@@ -1,19 +1,19 @@
 from mcp.server.fastmcp import Context, FastMCP
 
+from database_mcp.database.connections import (
+    get_active_connections as db_get_active_connections,
+)
 from database_mcp.database.health import (
     get_database_health as db_get_database_health,
 )
-from database_mcp.database.storage import (
-    get_database_size as db_get_database_size,
-)
-from database_mcp.database.connections import (
-    get_active_connections as db_get_active_connections,
+from database_mcp.database.locks import (
+    get_database_locks as db_get_database_locks,
 )
 from database_mcp.database.maintenance import (
     analyze_table_maintenance as db_analyze_table_maintenance,
 )
-from database_mcp.database.locks import (
-    get_database_locks as db_get_database_locks,
+from database_mcp.database.storage import (
+    get_database_size as db_get_database_size,
 )
 from database_mcp.security.errors import handle_tool_errors
 

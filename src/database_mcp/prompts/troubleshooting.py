@@ -18,10 +18,12 @@ def register_troubleshooting_prompts(mcp: FastMCP) -> None:
     ) -> str:
         validate_schema_name(schema)
 
-        arguments = json.dumps({
-            "schema": schema,
-            "limit": 20,
-        })
+        arguments = json.dumps(
+            {
+                "schema": schema,
+                "limit": 20,
+            }
+        )
 
         return dedent(f"""
             Perform a database operational health diagnosis.

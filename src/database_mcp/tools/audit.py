@@ -5,6 +5,7 @@ from database_mcp.database.audit import (
 )
 from database_mcp.security.errors import handle_tool_errors
 
+
 def register_audit_tools(mcp: FastMCP) -> None:
     """Register comprehensive database audit tools."""
 

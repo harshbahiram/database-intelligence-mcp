@@ -16,9 +16,7 @@ def test_discover_schemas(pool):
 def test_public_schema_discovered(pool):
     schemas = discover_schemas(pool)
 
-    assert "public" in {
-        item["schema"] for item in schemas
-    }
+    assert "public" in {item["schema"] for item in schemas}
 
 
 def test_system_schemas_excluded(pool):
@@ -66,9 +64,7 @@ def test_table_count(pool):
 def test_object_names(pool):
     result = get_schema_overview(pool, "public")
 
-    names = {
-        item["name"] for item in result["objects"]
-    }
+    names = {item["name"] for item in result["objects"]}
 
     assert names == {
         "customers",
@@ -81,27 +77,20 @@ def test_object_names(pool):
 def test_object_types(pool):
     result = get_schema_overview(pool, "public")
 
-    assert all(
-        item["object_type"] == "table"
-        for item in result["objects"]
-    )
+    assert all(item["object_type"] == "table" for item in result["objects"])
 
 
 def test_column_counts(pool):
     result = get_schema_overview(pool, "public")
 
-    assert all(
-        item["column_count"] > 0
-        for item in result["objects"]
-    )
+    assert all(item["column_count"] > 0 for item in result["objects"])
 
 
 def test_total_column_count(pool):
     result = get_schema_overview(pool, "public")
 
     assert result["summary"]["total_columns"] == sum(
-        item["column_count"]
-        for item in result["objects"]
+        item["column_count"] for item in result["objects"]
     )
 
 
@@ -126,10 +115,7 @@ def test_composite_relationship(pool):
         "schema_test",
     )
 
-    assert any(
-        len(item["source_columns"]) == 2
-        for item in result["relationships"]
-    )
+    assert any(len(item["source_columns"]) == 2 for item in result["relationships"])
 
 
 def test_restricted_schema(pool):
@@ -204,10 +190,7 @@ def test_generated_timestamp(pool):
 def test_object_ordering(pool):
     result = get_schema_overview(pool, "public")
 
-    names = [
-        item["name"]
-        for item in result["objects"]
-    ]
+    names = [item["name"] for item in result["objects"]]
 
     assert names == sorted(names)
 

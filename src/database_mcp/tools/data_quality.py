@@ -2,10 +2,10 @@ from mcp.server.fastmcp import Context, FastMCP
 
 from database_mcp.database import data_quality as db_quality
 from database_mcp.database.profiling import profile_column as db_profile_column
-from database_mcp.database.quality_score import score_table_quality as db_score_table_quality
 from database_mcp.database.quality_report import (
     generate_data_quality_report as db_generate_data_quality_report,
 )
+from database_mcp.database.quality_score import score_table_quality as db_score_table_quality
 from database_mcp.security.errors import handle_tool_errors
 
 

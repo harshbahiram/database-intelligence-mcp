@@ -204,9 +204,7 @@ def test_privilege_escalation_rejected(pool):
 def test_sensitive_column_access_rejected(pool, column):
     from psycopg import sql
 
-    statement = sql.SQL(
-        "SELECT {} FROM security_test.accounts"
-    ).format(sql.Identifier(column))
+    statement = sql.SQL("SELECT {} FROM security_test.accounts").format(sql.Identifier(column))
 
     with pool.connection() as conn:
         with pytest.raises(errors.InsufficientPrivilege):
@@ -255,8 +253,6 @@ def test_connection_recovers_after_permission_error(pool):
             with conn.transaction():
                 conn.execute("SET ROLE postgres")
 
-        result = conn.execute(
-            "SELECT 1 AS value"
-        ).fetchone()
+        result = conn.execute("SELECT 1 AS value").fetchone()
 
     assert result["value"] == 1

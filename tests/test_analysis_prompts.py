@@ -50,10 +50,7 @@ async def test_prompt_names(prompt_server):
 async def test_prompt_descriptions(prompt_server):
     prompts = await prompt_server.list_prompts()
 
-    assert all(
-        prompt.description
-        for prompt in prompts
-    )
+    assert all(prompt.description for prompt in prompts)
 
 
 async def test_explore_database_default(prompt_server):
@@ -118,10 +115,7 @@ async def test_analyze_custom_schema(prompt_server):
         },
     )
 
-    assert (
-        "database://schemas/performance_test/tables/events"
-        in text
-    )
+    assert "database://schemas/performance_test/tables/events" in text
 
 
 async def test_table_analysis_tools(prompt_server):
@@ -140,17 +134,9 @@ async def test_table_analysis_tools(prompt_server):
 async def test_table_argument_required(prompt_server):
     prompts = await prompt_server.list_prompts()
 
-    prompt = next(
-        item
-        for item in prompts
-        if item.name == "analyze_table"
-    )
+    prompt = next(item for item in prompts if item.name == "analyze_table")
 
-    argument = next(
-        item
-        for item in prompt.arguments
-        if item.name == "table"
-    )
+    argument = next(item for item in prompt.arguments if item.name == "table")
 
     assert argument.required is True
 
@@ -158,17 +144,9 @@ async def test_table_argument_required(prompt_server):
 async def test_schema_argument_optional(prompt_server):
     prompts = await prompt_server.list_prompts()
 
-    prompt = next(
-        item
-        for item in prompts
-        if item.name == "explore_database"
-    )
+    prompt = next(item for item in prompts if item.name == "explore_database")
 
-    argument = next(
-        item
-        for item in prompt.arguments
-        if item.name == "schema"
-    )
+    argument = next(item for item in prompt.arguments if item.name == "schema")
 
     assert argument.required is False
 
@@ -283,24 +261,18 @@ async def test_production_prompt_registration():
         "explore_database",
         "analyze_table",
         "audit_database",
-    }.issubset({
-        prompt.name for prompt in prompts
-    })
+    }.issubset({prompt.name for prompt in prompts})
 
 
 async def test_client_prompt_discovery(prompt_server):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         result = await client.list_prompts()
 
         assert len(result.prompts) == 3
 
 
 async def test_client_get_prompt(prompt_server):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         result = await client.get_prompt(
             "analyze_table",
             arguments={"table": "customers"},
@@ -311,9 +283,7 @@ async def test_client_get_prompt(prompt_server):
 
 
 async def test_invalid_quality_argument(prompt_server):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         from mcp.shared.exceptions import McpError
 
         with pytest.raises(McpError):
@@ -324,9 +294,7 @@ async def test_invalid_quality_argument(prompt_server):
 
 
 async def test_system_schema_rejected(prompt_server):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         from mcp.shared.exceptions import McpError
 
         with pytest.raises(McpError):
@@ -337,9 +305,7 @@ async def test_system_schema_rejected(prompt_server):
 
 
 async def test_empty_table_rejected(prompt_server):
-    async with create_connected_server_and_client_session(
-        prompt_server
-    ) as client:
+    async with create_connected_server_and_client_session(prompt_server) as client:
         from mcp.shared.exceptions import McpError
 
         with pytest.raises(McpError):

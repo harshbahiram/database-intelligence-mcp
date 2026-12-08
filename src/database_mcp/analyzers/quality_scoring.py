@@ -1,6 +1,5 @@
 import math
 
-
 DEFAULT_WEIGHTS = {
     "completeness": 40.0,
     "uniqueness": 30.0,

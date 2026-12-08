@@ -144,9 +144,7 @@ def test_function_signature_is_preserved():
 
     protected_tool = handle_tool_errors(sample_tool)
 
-    assert inspect.signature(protected_tool) == inspect.signature(
-        sample_tool
-    )
+    assert inspect.signature(protected_tool) == inspect.signature(sample_tool)
 
 
 def test_safe_logging(caplog):

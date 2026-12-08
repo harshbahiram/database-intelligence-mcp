@@ -8,9 +8,7 @@ from pydantic import AnyUrl
 
 from database_mcp.server import mcp
 
-TABLE_TEMPLATE = (
-    "database://schemas/{schema}/tables/{table}"
-)
+TABLE_TEMPLATE = "database://schemas/{schema}/tables/{table}"
 
 
 async def read_resource(client, uri):
@@ -25,20 +23,13 @@ async def read_resource(client, uri):
 async def test_table_template_registered():
     templates = await mcp.list_resource_templates()
 
-    assert TABLE_TEMPLATE in {
-        str(item.uriTemplate)
-        for item in templates
-    }
+    assert TABLE_TEMPLATE in {str(item.uriTemplate) for item in templates}
 
 
 async def test_table_template_metadata():
     templates = await mcp.list_resource_templates()
 
-    template = next(
-        item
-        for item in templates
-        if str(item.uriTemplate) == TABLE_TEMPLATE
-    )
+    template = next(item for item in templates if str(item.uriTemplate) == TABLE_TEMPLATE)
 
     assert template.name == "table_overview"
     assert template.mimeType == "application/json"
@@ -46,15 +37,10 @@ async def test_table_template_metadata():
 
 
 async def test_template_discovery():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
+    async with create_connected_server_and_client_session(mcp) as client:
         result = await client.list_resource_templates()
 
-        assert TABLE_TEMPLATE in {
-            str(item.uriTemplate)
-            for item in result.resourceTemplates
-        }
+        assert TABLE_TEMPLATE in {str(item.uriTemplate) for item in result.resourceTemplates}
 
 
 @pytest.mark.parametrize(
@@ -62,9 +48,7 @@ async def test_template_discovery():
     ["customers", "orders", "products", "order_items"],
 )
 async def test_public_table_resources(table):
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
+    async with create_connected_server_and_client_session(mcp) as client:
         result = await read_resource(
             client,
             f"database://schemas/public/tables/{table}",
@@ -77,9 +61,7 @@ async def test_public_table_resources(table):
 
 
 async def test_custom_schema_resource():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
+    async with create_connected_server_and_client_session(mcp) as client:
         result = await read_resource(
             client,
             "database://schemas/performance_test/tables/events",
@@ -91,26 +73,18 @@ async def test_custom_schema_resource():
 
 
 async def test_table_resource_links():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
+    async with create_connected_server_and_client_session(mcp) as client:
         uri = "database://schemas/public/tables/customers"
 
         result = await read_resource(client, uri)
 
         assert result["links"]["self"] == uri
-        assert result["links"]["schema"] == (
-            "database://schemas/public"
-        )
-        assert result["links"]["database"] == (
-            "database://overview"
-        )
+        assert result["links"]["schema"] == ("database://schemas/public")
+        assert result["links"]["database"] == ("database://overview")
 
 
 async def test_schema_contains_table_links():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
+    async with create_connected_server_and_client_session(mcp) as client:
         result = await read_resource(
             client,
             "database://schemas/public",
@@ -118,26 +92,17 @@ async def test_schema_contains_table_links():
 
         for item in result["objects"]:
             if item["object_type"] == "table":
-                assert item["uri"] == (
-                    "database://schemas/public/tables/"
-                    + item["name"]
-                )
+                assert item["uri"] == ("database://schemas/public/tables/" + item["name"])
 
 
 async def test_follow_table_resource_link():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
+    async with create_connected_server_and_client_session(mcp) as client:
         schema = await read_resource(
             client,
             "database://schemas/public",
         )
 
-        customers = next(
-            item
-            for item in schema["objects"]
-            if item["name"] == "customers"
-        )
+        customers = next(item for item in schema["objects"] if item["name"] == "customers")
 
         table = await read_resource(
             client,
@@ -148,9 +113,7 @@ async def test_follow_table_resource_link():
 
 
 async def test_follow_parent_schema_link():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
+    async with create_connected_server_and_client_session(mcp) as client:
         table = await read_resource(
             client,
             "database://schemas/public/tables/orders",
@@ -165,9 +128,7 @@ async def test_follow_parent_schema_link():
 
 
 async def test_resource_contains_no_raw_records():
-    async with create_connected_server_and_client_session(
-        mcp
-    ) as client:
+    async with create_connected_server_and_client_session(mcp) as client:
         result = await read_resource(
             client,
             "database://schemas/public/tables/customers",

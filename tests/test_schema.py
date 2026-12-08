@@ -1,11 +1,12 @@
 import pytest
 from psycopg_pool import ConnectionPool
+
 from database_mcp.database.schema import (
     describe_table,
-    list_schemas,
-    list_tables,
     get_relationships,
     get_table_statistics,
+    list_schemas,
+    list_tables,
 )
 
 

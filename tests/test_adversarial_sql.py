@@ -107,8 +107,7 @@ def test_prohibited_functions(query):
         'SELECT * FROM "pg_catalog"."pg_authid"',
         'SELECT * FROM "information_schema"."tables"',
         "SELECT * FROM pg_toast.test",
-        "SELECT * FROM customers "
-        "UNION ALL SELECT * FROM pg_catalog.pg_authid",
+        "SELECT * FROM customers UNION ALL SELECT * FROM pg_catalog.pg_authid",
     ],
 )
 def test_restricted_schema_access(query):
