@@ -99,3 +99,49 @@ The server does not automatically modify database indexes.
 
 For architecture, examples, security and limitations, see
 [Performance Intelligence Documentation](docs/performance-intelligence.md).
+
+## Data Quality Intelligence
+
+The server provides automated data quality analysis
+through six dedicated MCP tools.
+
+| Tool | Capability |
+|---|---|
+| `detect_duplicates` | Identify duplicate business records |
+| `detect_null_values` | Analyze missing values and completeness |
+| `detect_orphan_records` | Detect invalid database references |
+| `profile_column` | Generate statistical column profiles |
+| `score_table_quality` | Calculate configurable quality scores |
+| `generate_data_quality_report` | Generate comprehensive quality audits |
+
+### Quality Assessment Dimensions
+
+- Completeness
+- Uniqueness
+- Referential integrity
+
+The scoring engine supports configurable weights,
+quality grades and assessment coverage.
+
+### Example AI Assistant Requests
+
+- Find duplicate customer email addresses.
+- Identify columns containing missing values.
+- Check whether orders reference valid customers.
+- Analyze the statistical distribution of product prices.
+- Calculate the data quality score of the customers table.
+- Audit the public schema and recommend improvements.
+
+### Security
+
+Data quality operations use read-only database access,
+safe SQL construction and permission validation.
+
+The server generates recommendations without
+automatically modifying database records.
+
+### Documentation
+
+See [Data Quality Intelligence](docs/data-quality-intelligence.md)
+for architecture, tool parameters, scoring formulas,
+security controls, testing and known limitations.
