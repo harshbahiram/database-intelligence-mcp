@@ -62,4 +62,15 @@ def register_schema_resources(mcp: FastMCP) -> None:
                 schema=unquote(schema),
             )
 
+        schema_path = quote(result["schema"], safe="")
+
+        for item in result["objects"]:
+            if item["object_type"] == "table":
+                table_path = quote(item["name"], safe="")
+
+                item["uri"] = (
+                    f"database://schemas/{schema_path}"
+                    f"/tables/{table_path}"
+                )
+
         return json.dumps(result)

@@ -17,6 +17,7 @@ from database_mcp.tools.audit import register_audit_tools
 from database_mcp.resources.server import register_server_resources
 from database_mcp.resources.database import register_database_resources
 from database_mcp.resources.schema import register_schema_resources
+from database_mcp.resources.table import register_table_resources
 
 
 @dataclass
@@ -56,6 +57,7 @@ register_audit_tools(mcp)
 register_server_resources(mcp)
 register_database_resources(mcp)
 register_schema_resources(mcp)
+register_table_resources(mcp)
 
 @mcp.tool()
 def server_status() -> dict[str, str]:
