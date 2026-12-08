@@ -20,7 +20,12 @@ from database_mcp.resources.schema import register_schema_resources
 from database_mcp.resources.table import register_table_resources
 from database_mcp.prompts.analysis import register_analysis_prompts
 from database_mcp.prompts.performance import register_performance_prompts
-
+from database_mcp.prompts.data_quality import (
+    register_data_quality_prompts,
+)
+from database_mcp.prompts.troubleshooting import (
+    register_troubleshooting_prompts,
+)
 
 @dataclass
 class AppContext:
@@ -63,6 +68,8 @@ register_table_resources(mcp)
 
 register_analysis_prompts(mcp)
 register_performance_prompts(mcp)
+register_data_quality_prompts(mcp)
+register_troubleshooting_prompts(mcp)
 
 @mcp.tool()
 def server_status() -> dict[str, str]:
