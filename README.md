@@ -198,3 +198,52 @@ maintenance commands or terminate database sessions.
 
 For detailed architecture, examples and limitations, see
 [Operational Intelligence Documentation](docs/operational-intelligence.md).
+
+## MCP Resources and Prompts
+
+Database Intelligence MCP supports tools, resources,
+resource templates, and reusable analysis prompts.
+
+### MCP Capabilities
+
+| Capability | Count |
+|---|---:|
+| Database intelligence tools | 28 |
+| Fixed-URI resources | 5 |
+| Dynamic resource templates | 2 |
+| Analysis prompts | 10 |
+
+### Resource Examples
+
+- `database://server/info`
+- `database://server/capabilities`
+- `database://server/security`
+- `database://overview`
+- `database://schemas`
+- `database://schemas/public`
+- `database://schemas/public/tables/customers`
+
+### Available Prompts
+
+| Prompt | Purpose |
+|---|---|
+| explore_database | Database exploration |
+| analyze_table | Detailed table analysis |
+| audit_database | Comprehensive database audit |
+| optimize_query | SQL query optimization |
+| review_indexes | Index optimization |
+| analyze_execution_plan | Execution plan interpretation |
+| audit_data_quality | Data quality assessment |
+| diagnose_database_health | Operational health diagnosis |
+| diagnose_lock_contention | Lock contention investigation |
+| review_database_maintenance | Maintenance assessment |
+
+Prompts provide structured instructions to connected
+AI assistants. They do not automatically execute
+database operations or apply recommendations.
+
+### Documentation
+
+See [MCP Resources and Prompts](docs/mcp-resources-and-prompts.md)
+for architecture, resource templates, prompt arguments,
+security considerations, and usage examples.

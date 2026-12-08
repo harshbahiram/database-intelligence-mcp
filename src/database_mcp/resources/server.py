@@ -26,11 +26,14 @@ def register_server_resources(mcp: FastMCP) -> None:
     @mcp.resource(
         "database://server/capabilities",
         name="server_capabilities",
-        description="Discover supported database intelligence capabilities.",
+        description="Discover supported MCP capabilities.",
         mime_type="application/json",
     )
     async def server_capabilities() -> str:
         tools = await mcp.list_tools()
+        resources = await mcp.list_resources()
+        templates = await mcp.list_resource_templates()
+        prompts = await mcp.list_prompts()
 
         return json.dumps({
             "capabilities": [
@@ -41,9 +44,25 @@ def register_server_resources(mcp: FastMCP) -> None:
                 "operational_monitoring",
                 "database_visualization",
                 "comprehensive_auditing",
+                "resource_discovery",
+                "guided_analysis_workflows",
             ],
             "tool_count": len(tools),
-            "tools": sorted(tool.name for tool in tools),
+            "resource_count": len(resources),
+            "resource_template_count": len(templates),
+            "prompt_count": len(prompts),
+            "tools": sorted(
+                item.name for item in tools
+            ),
+            "resources": sorted(
+                str(item.uri) for item in resources
+            ),
+            "resource_templates": sorted(
+                item.uriTemplate for item in templates
+            ),
+            "prompts": sorted(
+                item.name for item in prompts
+            ),
             "automatic_database_modification": False,
         })
 
