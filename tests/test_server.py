@@ -40,4 +40,5 @@ async def test_tool_registration() -> None:
         "analyze_table_maintenance",
         "get_database_locks",
         "generate_er_diagram",
+        "generate_audit_report",
     } <= names

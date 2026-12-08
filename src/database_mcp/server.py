@@ -13,6 +13,7 @@ from database_mcp.tools.query import register_query_tools
 from database_mcp.tools.data_quality import register_data_quality_tools
 from database_mcp.tools.health import register_health_tools
 from database_mcp.tools.visualization import register_visualization_tools
+from database_mcp.tools.audit import register_audit_tools
 
 
 @dataclass
@@ -47,6 +48,7 @@ register_performance_tools(mcp)
 register_data_quality_tools(mcp)
 register_health_tools(mcp)
 register_visualization_tools(mcp)
+register_audit_tools(mcp)
 
 
 @mcp.tool()
