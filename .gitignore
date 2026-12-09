@@ -13,6 +13,8 @@ venv/
 !.env.example
 *.pem
 *.key
+claude_desktop_config.json
+!/examples/claude_desktop_config.json
 
 # Build artifacts
 build/
