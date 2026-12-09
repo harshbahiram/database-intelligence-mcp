@@ -59,4 +59,10 @@ coverage.json
 # Automated test reports
 test-results.xml
 
+# Python package distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+
 SECURITY.md
