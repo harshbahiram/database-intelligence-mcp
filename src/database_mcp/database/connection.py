@@ -10,9 +10,16 @@ def create_pool(settings: Settings) -> ConnectionPool:
         [
             "-c default_transaction_read_only=on",
             f"-c statement_timeout={settings.db_statement_timeout}",
+            f"-c lock_timeout={settings.db_lock_timeout}",
+            (f"-c idle_in_transaction_session_timeout={settings.db_idle_transaction_timeout}"),
             "-c search_path=pg_catalog,public",
         ]
     )
+
+    ssl_options = {}
+
+    if settings.db_sslrootcert:
+        ssl_options["sslrootcert"] = settings.db_sslrootcert
 
     conninfo = make_conninfo(
         host=settings.db_host,
@@ -21,7 +28,10 @@ def create_pool(settings: Settings) -> ConnectionPool:
         user=settings.db_user,
         password=settings.db_password.get_secret_value(),
         connect_timeout=settings.db_connect_timeout,
+        sslmode=settings.db_sslmode,
+        application_name="database-intelligence-mcp",
         options=options,
+        **ssl_options,
     )
 
     return ConnectionPool(
