@@ -56,3 +56,5 @@ coverage.json
 
 # Automated test reports
 test-results.xml
+
+SECURITY.md
