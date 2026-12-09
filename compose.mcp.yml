@@ -1,0 +1,42 @@
+services:
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: database-intelligence-mcp:local
+
+    environment:
+      DB_HOST: database-mcp-postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_POOL_MIN_SIZE: ${DB_POOL_MIN_SIZE:-1}
+      DB_POOL_MAX_SIZE: ${DB_POOL_MAX_SIZE:-5}
+      DB_CONNECT_TIMEOUT: ${DB_CONNECT_TIMEOUT:-5}
+      DB_STATEMENT_TIMEOUT: ${DB_STATEMENT_TIMEOUT:-10000}
+      QUERY_DEFAULT_LIMIT: ${QUERY_DEFAULT_LIMIT:-100}
+      QUERY_MAX_ROWS: ${QUERY_MAX_ROWS:-1000}
+      QUERY_MAX_LENGTH: ${QUERY_MAX_LENGTH:-10000}
+      APP_ENV: ${APP_ENV:-development}
+      DB_SSLMODE: ${DB_SSLMODE:-prefer}
+      DB_SSLROOTCERT: ${DB_SSLROOTCERT:-}
+      DB_LOCK_TIMEOUT: ${DB_LOCK_TIMEOUT:-3000}
+      DB_IDLE_TRANSACTION_TIMEOUT: ${DB_IDLE_TRANSACTION_TIMEOUT:-30000} 
+
+    stdin_open: true
+    tty: false
+
+    read_only: true
+
+    tmpfs:
+      - /tmp
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+    init: true
