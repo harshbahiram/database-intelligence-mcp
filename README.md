@@ -270,3 +270,34 @@ The minimum required test coverage is 98%.
 
 Test reports and HTML coverage reports are retained
 as GitHub Actions artifacts for 14 days.
+
+## Security and Testing
+
+Database Intelligence MCP implements layered security
+controls and automated regression testing.
+
+### Security Features
+
+- Read-only PostgreSQL access.
+- SQL validation and restricted function execution.
+- Least-privilege database permissions.
+- Sensitive column access restrictions.
+- Connection and execution timeouts.
+- Sanitized tool error responses.
+
+### Testing
+
+The project includes unit tests, database integration
+tests, security regression tests, connection resilience
+tests, and MCP protocol integration tests.
+
+GitHub Actions verifies Python 3.12 and Python 3.13
+compatibility and enforces a minimum coverage of 98%.
+
+### Documentation
+
+- [Security Policy](SECURITY.md)
+- [Testing and Security Architecture](docs/testing-and-security.md)
+
+Review the documented security limitations before
+deploying the server in production.
