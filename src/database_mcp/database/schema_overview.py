@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from psycopg_pool import ConnectionPool
 
 from database_mcp.database.schema import get_relationships
+from database_mcp.security.errors import AuditScopeUnavailable
 
 MAX_SCHEMA_OBJECTS = 100
 
@@ -15,6 +16,23 @@ def validate_schema_name(schema: str) -> None:
 
     if schema.lower() == "information_schema" or schema.lower().startswith("pg_"):
         raise ValueError("System schemas are not allowed.")
+
+
+def audit_scope_has_tables(pool: ConnectionPool, schema: str) -> bool:
+    """Check schema USAGE and visible relations in one catalog observation."""
+    validate_schema_name(schema)
+    query = """
+        SELECT EXISTS (
+            SELECT 1 FROM information_schema.tables AS t WHERE t.table_schema = n.nspname
+        ) AS has_tables
+        FROM pg_catalog.pg_namespace AS n
+        WHERE n.nspname = %s AND has_schema_privilege(n.oid, 'USAGE')
+    """
+    with pool.connection() as conn:
+        row = conn.execute(query, (schema,)).fetchone()
+    if row is None:
+        raise AuditScopeUnavailable()
+    return row["has_tables"]
 
 
 def discover_schemas(pool: ConnectionPool) -> list[dict]:

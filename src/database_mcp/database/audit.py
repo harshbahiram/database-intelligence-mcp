@@ -18,6 +18,7 @@ from database_mcp.database.quality_report import (
 )
 from database_mcp.database.query import resolve_limit
 from database_mcp.database.schema import get_relationships, list_tables
+from database_mcp.database.schema_overview import audit_scope_has_tables
 from database_mcp.database.storage import get_database_size
 
 logger = logging.getLogger(__name__)
@@ -99,13 +100,11 @@ def generate_audit_report(
     if not 1 <= max_tables <= 50:
         raise ValueError("max_tables must be between 1 and 50.")
 
-    if schema.lower() == "information_schema" or schema.lower().startswith("pg_"):
-        raise ValueError("System schemas are not allowed.")
-
     if unique_columns_by_table is not None and "data_quality" not in selected:
         raise ValueError("Uniqueness configuration requires the data_quality section.")
 
     started = perf_counter()
+    has_tables = audit_scope_has_tables(pool, schema)
     generated_at = datetime.now(UTC).isoformat()
 
     handlers = {
@@ -167,13 +166,19 @@ def generate_audit_report(
             status = "completed"
 
             if name == "data_quality":
-                quality_status = result.get("status")
-
-                if quality_status == "failed":
-                    raise RuntimeError("Data quality assessment failed.")
-
-                if quality_status == "partial":
-                    status = "partial"
+                status = result["status"]
+                if status == "no_tables":
+                    status = "not_evaluated"
+                elif status == "failed":
+                    errors.append(
+                        {
+                            "section": name,
+                            "error_type": "AssessmentFailed",
+                            "message": "No table quality assessment succeeded.",
+                        }
+                    )
+            elif not has_tables and name not in {"health", "connections", "locks"}:
+                status = "not_evaluated"
 
             if name == "performance":
                 recommendations = result["recommendations"]
@@ -224,6 +229,7 @@ def generate_audit_report(
         "generated_at": generated_at,
         "database": settings.db_name,
         "schema": schema,
+        "scope_status": "accessible" if has_tables else "empty",
         "status": summary["status"],
         "duration_ms": round(
             (perf_counter() - started) * 1000,

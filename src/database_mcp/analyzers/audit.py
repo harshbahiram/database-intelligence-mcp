@@ -13,7 +13,7 @@ def summarize_audit(
     for name, section in sections.items():
         section_statuses[section["status"]] += 1
 
-        if section["status"] == "failed":
+        if section["status"] in {"failed", "not_evaluated"}:
             continue
 
         result = section["result"]
@@ -39,14 +39,15 @@ def summarize_audit(
     failed = section_statuses["failed"]
     partial = section_statuses["partial"]
     completed = section_statuses["completed"]
+    not_evaluated = section_statuses["not_evaluated"]
 
-    if total == 0:
+    if not_evaluated == total:
         status = "not_evaluated"
 
     elif failed == total:
         status = "failed"
 
-    elif failed or partial:
+    elif failed or partial or not_evaluated:
         status = "partial"
 
     else:
@@ -61,6 +62,7 @@ def summarize_audit(
         "completed_sections": completed,
         "partial_sections": partial,
         "failed_sections": failed,
+        "not_evaluated_sections": not_evaluated,
         "total_findings": sum(findings.values()),
         "findings_by_section": dict(findings),
         "database_health": health.get("health", {}).get("status"),

@@ -167,6 +167,14 @@ The 28 tools are grouped by function:
 | Health and operations | `get_database_health`, `get_database_size`, `get_active_connections`, `analyze_table_maintenance`, `get_database_locks` |
 | Visualization and audit | `generate_er_diagram`, `generate_audit_report` |
 
+Both audit tools require an accessible schema. Missing schemas and schemas without USAGE return
+the same error. In a comprehensive audit, `scope_status: empty` means the reader can access the
+schema and sees no tables or views in the information schema. Schema sections with nothing to
+assess report `not_evaluated`. A report mixing such sections with completed database health
+checks reports `partial`. Standalone quality reports use `no_tables` for an accessible scope
+with no eligible tables. Partial and failed table assessments retain their counts in the
+comprehensive report.
+
 ### Resources and prompts
 
 The server exposes five fixed-URI resources:

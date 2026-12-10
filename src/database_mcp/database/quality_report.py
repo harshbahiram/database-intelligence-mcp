@@ -16,6 +16,7 @@ from database_mcp.analyzers.quality_scoring import (
 from database_mcp.config import Settings
 from database_mcp.database.quality_score import score_table_quality
 from database_mcp.database.schema import list_tables
+from database_mcp.database.schema_overview import audit_scope_has_tables
 
 logger = logging.getLogger(__name__)
 
@@ -37,15 +38,13 @@ def generate_data_quality_report(
     if not 1 <= max_tables <= MAX_AUDIT_TABLES:
         raise ValueError(f"max_tables must be between 1 and {MAX_AUDIT_TABLES}.")
 
-    if schema.lower() == "information_schema" or schema.lower().startswith("pg_"):
-        raise ValueError("System schemas are not allowed.")
-
     weights = validate_weights(weights)
     unique_columns_by_table = unique_columns_by_table or {}
 
+    has_tables = audit_scope_has_tables(pool, schema)
     available_tables = sorted(
         item["table_name"]
-        for item in list_tables(pool, schema)
+        for item in (list_tables(pool, schema) if has_tables else ())
         if item["table_type"] == "BASE TABLE"
     )
 

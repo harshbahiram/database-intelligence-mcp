@@ -184,6 +184,33 @@ async def test_duplicate_labels_then_unique_aliases(client):
         assert data["rows"] == [{"first_value": 1, "second_value": 2}]
 
 
+@pytest.mark.parametrize("tool", ["generate_audit_report", "generate_data_quality_report"])
+async def test_audit_scope_through_protocol(client, tool):
+    async with client() as session:
+        for schema in ("audit_private", "audit_missing"):
+            result = await session.call_tool(tool, {"schema": schema})
+            assert result.isError
+            assert "Schema not found or inaccessible" in result.content[0].text
+            assert schema not in result.content[0].text
+        args = {"sections": ["data_quality"]} if tool == "generate_audit_report" else {}
+        empty = await session.call_tool(tool, {"schema": "audit_empty", **args})
+        assert get_result_data(empty)["status"] == (
+            "not_evaluated" if tool == "generate_audit_report" else "no_tables"
+        )
+        for schema, status in [("public", "partial"), ("quality_test", "failed")]:
+            result = await session.call_tool(
+                tool,
+                {
+                    "schema": schema,
+                    "unique_columns_by_table": {"customers": ["unknown_column"]},
+                    **args,
+                },
+            )
+            assert get_result_data(result)["status"] == status
+        valid = await session.call_tool(tool, {"schema": "public", **args})
+        assert get_result_data(valid)["status"] == "completed"
+
+
 async def test_connection_response(client):
     async with client() as session:
         result = await session.call_tool("test_connection", {})

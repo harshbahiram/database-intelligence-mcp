@@ -62,10 +62,7 @@ def main():
                 "postgres",
                 "-d",
                 f"mcp_test_{run}",
-                input=(
-                    "\\getenv marker MCP_TEST_MARKER\n"
-                    "COMMENT ON DATABASE :\"DBNAME\" IS :'marker';\n"
-                ),
+                input=(ROOT / "tests/disposable.sql").read_text(encoding="utf-8"),
             )
             test_env = {**env, "MCP_TEST_PORT": port}
             del test_env["MCP_TEST_ADMIN_PASSWORD"]

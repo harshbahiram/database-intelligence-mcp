@@ -121,6 +121,45 @@ def test_data_quality_section(pool):
     assert result["summary"]["data_quality_score"] is not None
 
 
+@pytest.mark.parametrize("schema", ["audit_missing", "audit_private"])
+def test_unavailable_scope_precedes_aggregation(pool, schema, monkeypatch):
+    monkeypatch.setattr(
+        "database_mcp.database.audit.get_database_health",
+        lambda _: pytest.fail("handler ran for an unavailable scope"),
+    )
+    with pytest.raises(ValueError, match="Schema not found or inaccessible") as error:
+        audit(pool, schema=schema, sections=["health"])
+    assert schema not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "sections,expected",
+    [
+        (["schema", "data_quality"], "not_evaluated"),
+        (["schema", "health"], "partial"),
+    ],
+)
+def test_empty_audit_scope(pool, sections, expected):
+    result = audit(pool, schema="audit_empty", sections=sections)
+    assert result["status"] == expected
+    assert result["scope_status"] == "empty"
+    assert result["sections"]["schema"]["status"] == "not_evaluated"
+    assert result["summary"]["not_evaluated_sections"] == len(sections) - ("health" in sections)
+
+
+@pytest.mark.parametrize("schema,expected", [("public", "partial"), ("quality_test", "failed")])
+def test_quality_failures_propagated(pool, schema, expected):
+    result = audit(
+        pool,
+        schema=schema,
+        sections=["data_quality"],
+        unique_columns_by_table={"customers": ["unknown_column"]},
+    )
+    section = result["sections"]["data_quality"]
+    assert result["status"] == section["status"] == expected
+    assert section["result"]["summary"]["failed_tables"] == 1
+
+
 def test_connections_section(pool):
     result = audit(pool, sections=["connections"])
 

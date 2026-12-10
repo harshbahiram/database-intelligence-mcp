@@ -115,10 +115,17 @@ def test_skipped_tables(pool):
     assert len(result["skipped_tables"]) == 2
 
 
-def test_unknown_schema(pool):
+@pytest.mark.parametrize("schema", ["unknown_schema", "audit_private"])
+def test_unavailable_schema(pool, schema):
+    with pytest.raises(ValueError, match="Schema not found or inaccessible") as error:
+        audit(pool, schema=schema)
+    assert schema not in str(error.value)
+
+
+def test_accessible_empty_schema(pool):
     result = audit(
         pool,
-        schema="unknown_schema",
+        schema="audit_empty",
     )
 
     assert result["status"] == "no_tables"
@@ -198,12 +205,8 @@ def test_system_schema_rejected(pool, schema):
 
 
 def test_schema_injection(pool):
-    result = audit(
-        pool,
-        schema="public'; DROP SCHEMA public; --",
-    )
-
-    assert result["status"] == "no_tables"
+    with pytest.raises(ValueError, match="Schema not found or inaccessible"):
+        audit(pool, schema="public'; DROP SCHEMA public; --")
 
 
 def test_invalid_weights(pool):

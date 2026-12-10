@@ -15,6 +15,13 @@ class DuplicateResultLabels(ValueError):
         super().__init__(self.message)
 
 
+class AuditScopeUnavailable(ValueError):
+    message = "Schema not found or inaccessible."
+
+    def __init__(self):
+        super().__init__(self.message)
+
+
 def get_safe_error_message(error: Exception) -> str:
     """Return a client-safe error message."""
 
@@ -44,6 +51,9 @@ def get_safe_error_message(error: Exception) -> str:
 
     if isinstance(error, DuplicateResultLabels):
         return DuplicateResultLabels.message
+
+    if isinstance(error, AuditScopeUnavailable):
+        return AuditScopeUnavailable.message
 
     if isinstance(error, ValueError):
         return "Invalid request parameters."
