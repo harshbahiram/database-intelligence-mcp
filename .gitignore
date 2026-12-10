@@ -71,3 +71,4 @@ dist/
 .eggs/
 
 SECURITY.md
+/.github/prompts
