@@ -33,6 +33,7 @@ async def test_template_metadata():
     assert template.description
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_schema_discovery_resource():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await client.read_resource(AnyUrl("database://schemas"))
@@ -44,6 +45,7 @@ async def test_schema_discovery_resource():
         assert any(item["schema"] == "public" for item in data["schemas"])
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_discovered_resource_uris():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await client.read_resource(AnyUrl("database://schemas"))
@@ -55,6 +57,7 @@ async def test_discovered_resource_uris():
         assert public["uri"] == "database://schemas/public"
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_public_schema_resource():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await client.read_resource(AnyUrl("database://schemas/public"))
@@ -74,6 +77,7 @@ async def test_public_schema_resource():
         "performance_test",
     ],
 )
+@pytest.mark.usefixtures("fixture_target")
 async def test_dynamic_schema_resource(schema):
     async with create_connected_server_and_client_session(mcp) as client:
         result = await client.read_resource(AnyUrl(f"database://schemas/{schema}"))
@@ -84,6 +88,7 @@ async def test_dynamic_schema_resource(schema):
         assert data["summary"]["total_objects"] > 0
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_restricted_schema_resource():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await client.read_resource(AnyUrl("database://schemas/security_test"))
@@ -93,6 +98,7 @@ async def test_restricted_schema_resource():
         assert data["summary"]["total_objects"] == 0
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_template_discovery_through_client():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await client.list_resource_templates()
@@ -102,6 +108,7 @@ async def test_template_discovery_through_client():
         }
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_follow_discovered_resource():
     async with create_connected_server_and_client_session(mcp) as client:
         discovery = await client.read_resource(AnyUrl("database://schemas"))

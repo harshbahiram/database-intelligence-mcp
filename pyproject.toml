@@ -67,6 +67,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+markers = ["integration: requires the provisioned disposable PostgreSQL fixture"]
 
 [tool.ruff]
 line-length = 100

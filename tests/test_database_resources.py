@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from mcp.shared.memory import create_connected_server_and_client_session
 from pydantic import AnyUrl
 
@@ -24,6 +25,7 @@ async def test_database_resource_metadata():
     assert resource.description
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_read_database_overview():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await client.read_resource(AnyUrl("database://overview"))
@@ -41,6 +43,7 @@ async def test_read_database_overview():
         assert overview["summary"]["table_count"] >= 4
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_overview_contains_public_schema():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await client.read_resource(AnyUrl("database://overview"))
@@ -50,6 +53,7 @@ async def test_overview_contains_public_schema():
         assert any(item["schema"] == "public" for item in overview["schemas"])
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_resource_discovery_through_client():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await client.list_resources()
@@ -64,6 +68,7 @@ async def test_resource_discovery_through_client():
         }.issubset(uris)
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_resource_read_does_not_modify_database():
     async with create_connected_server_and_client_session(mcp) as client:
         first = await client.read_resource(AnyUrl("database://overview"))

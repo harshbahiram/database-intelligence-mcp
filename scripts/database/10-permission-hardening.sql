@@ -24,15 +24,15 @@ ALTER ROLE mcp_reader
     SET search_path = pg_catalog, public;
 
 REVOKE CREATE, TEMPORARY
-ON DATABASE database_mcp_db
+ON DATABASE :"DBNAME"
 FROM PUBLIC;
 
 REVOKE CREATE, TEMPORARY
-ON DATABASE database_mcp_db
+ON DATABASE :"DBNAME"
 FROM mcp_reader;
 
 GRANT CONNECT
-ON DATABASE database_mcp_db
+ON DATABASE :"DBNAME"
 TO mcp_reader;
 
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;

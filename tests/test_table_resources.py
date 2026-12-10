@@ -36,6 +36,7 @@ async def test_table_template_metadata():
     assert template.description
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_template_discovery():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await client.list_resource_templates()
@@ -47,6 +48,7 @@ async def test_template_discovery():
     "table",
     ["customers", "orders", "products", "order_items"],
 )
+@pytest.mark.usefixtures("fixture_target")
 async def test_public_table_resources(table):
     async with create_connected_server_and_client_session(mcp) as client:
         result = await read_resource(
@@ -60,6 +62,7 @@ async def test_public_table_resources(table):
         assert result["statistics"]
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_custom_schema_resource():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await read_resource(
@@ -72,6 +75,7 @@ async def test_custom_schema_resource():
         assert result["summary"]["index_count"] >= 7
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_table_resource_links():
     async with create_connected_server_and_client_session(mcp) as client:
         uri = "database://schemas/public/tables/customers"
@@ -83,6 +87,7 @@ async def test_table_resource_links():
         assert result["links"]["database"] == ("database://overview")
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_schema_contains_table_links():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await read_resource(
@@ -95,6 +100,7 @@ async def test_schema_contains_table_links():
                 assert item["uri"] == ("database://schemas/public/tables/" + item["name"])
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_follow_table_resource_link():
     async with create_connected_server_and_client_session(mcp) as client:
         schema = await read_resource(
@@ -112,6 +118,7 @@ async def test_follow_table_resource_link():
         assert table["table"] == "customers"
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_follow_parent_schema_link():
     async with create_connected_server_and_client_session(mcp) as client:
         table = await read_resource(
@@ -127,6 +134,7 @@ async def test_follow_parent_schema_link():
         assert schema["schema"] == "public"
 
 
+@pytest.mark.usefixtures("fixture_target")
 async def test_resource_contains_no_raw_records():
     async with create_connected_server_and_client_session(mcp) as client:
         result = await read_resource(

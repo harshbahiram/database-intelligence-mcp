@@ -319,14 +319,17 @@ beyond a trusted network.
 
 ## Development
 
-Install dependencies with `python -m pip install -e ".[dev]"` and start the configured PostgreSQL
-database. Run the checks used by CI:
+Install development dependencies with `python -m pip install -e ".[dev]"`. With a local Docker
+engine running, use the same disposable PostgreSQL entry point as CI. It creates a unique Compose
+project, volume, credentials and loopback port, verifies the database identity and per-run marker,
+and removes the project's resources on exit. The test suite ignores application dotenv settings.
 
-```sh
-ruff check .
-ruff format --check .
-python -m pytest --cov=database_mcp --cov-report=term-missing --cov-fail-under=98
+```powershell
+python scripts/run_tests.py --cov=database_mcp --cov-report=term-missing --cov-fail-under=98
 ```
+
+Pass pytest paths or selectors to the same command for targeted integration tests. Pure unit tests
+can run directly with `python -m pytest -m "not integration"`.
 
 CI tests Python 3.12 and 3.13 with PostgreSQL 16 and enforces a 98% coverage threshold. See the
 [CI workflow](.github/workflows/ci.yml).

@@ -12,7 +12,7 @@ ALTER ROLE mcp_reader
 
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
-GRANT CONNECT ON DATABASE database_mcp_db TO mcp_reader;
+GRANT CONNECT ON DATABASE :"DBNAME" TO mcp_reader;
 GRANT USAGE ON SCHEMA public TO mcp_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO mcp_reader;
 

@@ -11,7 +11,7 @@ from database_mcp.server import mcp
 
 
 @pytest.fixture
-def client():
+def client(fixture_target):
     @asynccontextmanager
     async def connect():
         async with create_connected_server_and_client_session(mcp) as session:

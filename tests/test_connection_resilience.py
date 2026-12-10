@@ -8,7 +8,7 @@ from database_mcp.database.health import check_connection
 
 
 @pytest.fixture
-def single_connection_pool():
+def single_connection_pool(fixture_target):
     settings = Settings(
         db_pool_min_size=1,
         db_pool_max_size=1,
@@ -193,7 +193,7 @@ def test_repeated_connection_acquisition(single_connection_pool):
         assert result["value"] == expected
 
 
-def test_pool_closes_after_context_exit():
+def test_pool_closes_after_context_exit(fixture_target):
     settings = Settings(
         db_pool_min_size=1,
         db_pool_max_size=1,
