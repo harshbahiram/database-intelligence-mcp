@@ -1,304 +1,448 @@
-# database-intelligence-mcp
+# Database Intelligence MCP
 
-## Query Engine
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791.svg)](https://www.postgresql.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/harshbahiram/database-intelligence-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/harshbahiram/database-intelligence-mcp/actions/workflows/ci.yml)
 
-The query engine enables AI assistants to inspect and query PostgreSQL databases through controlled, read-only MCP tools.
+A read-only PostgreSQL intelligence server for MCP-compatible AI assistants.
 
-| Tool | Description |
-|---|---|
-| `preview_table` | Preview authorized table columns with configurable row limits. |
-| `validate_query` | Validate SQL against the application security policy without executing it. |
-| `execute_query` | Execute validated SQL using read-only transactions and bounded result retrieval. |
+Database Intelligence MCP connects tools such as Claude Desktop and VS Code to PostgreSQL through the
+Model Context Protocol (MCP). It gives an assistant controlled access to schema metadata, query execution,
+execution plans, performance diagnostics, data-quality checks, storage statistics, and database health reports.
 
-## Security Architecture
+**28 tools · 5 fixed-URI resources · 2 resource templates · 10 prompts**
 
-The server implements multiple layers of database protection:
+## Contents
 
-- Restricted PostgreSQL database role.
-- Database-native table and column permissions.
-- Explicit read-only transactions.
-- SQLGlot-based AST validation.
-- Single-statement query enforcement.
-- SQL function allowlisting.
-- Parameterized SQL values and safe identifier composition.
-- Configurable statement timeout.
-- Configurable query length and result row limits.
-- Restrictions on explicitly qualified system schema access.
-- Server-side cursors for bounded result retrieval.
+- [Capabilities](#capabilities)
+- [How It Works](#how-it-works)
+- [Quick Start](#quick-start)
+- [MCP Client Configuration](#mcp-client-configuration)
+- [Sample Database](#sample-database)
+- [Deployment](#deployment)
+- [Configuration](#configuration)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing and Support](#contributing-and-support)
+- [License](#license)
 
-## Query Configuration
+## Capabilities
 
-| Environment Variable | Default | Description |
-|---|---:|---|
-| `QUERY_DEFAULT_LIMIT` | 100 | Default number of returned rows. |
-| `QUERY_MAX_ROWS` | 1000 | Maximum permitted result rows. |
-| `QUERY_MAX_LENGTH` | 10000 | Maximum SQL query length in characters. |
-| `DB_STATEMENT_TIMEOUT` | 10000 | Statement timeout in milliseconds. |
+| Area | Available operations |
+| --- | --- |
+| Schema discovery | List tables and schemas, inspect columns and constraints, view relationships, and generate Mermaid ER diagrams |
+| Query analysis | Validate SQL, execute read-only statements, estimate execution plans, and analyze query structure |
+| Performance | Review index usage, recommend candidate indexes, find missing foreign-key indexes, and inspect maintenance statistics |
+| Data quality | Detect duplicates, null values, orphan records, and missing foreign-key indexes; profile columns and score tables |
+| Database operations | Inspect connections, locks, storage, table sizes, health, and active sessions |
+| Reporting | Generate audit and data-quality reports |
 
-## Security Limitations
+The server exposes:
 
-SQL validation is a defense-in-depth mechanism and does not replace PostgreSQL authorization.
+- 28 tools for database operations and analysis
+- 5 fixed-URI resources plus 2 resource templates for metadata discovery
+- 10 prompts for guided database, performance, quality, and troubleshooting workflows
 
-Database administrators must configure appropriate table and column permissions to protect confidential information.
+Use `database://server/capabilities` to retrieve the live capability inventory from a connected server.
 
-The current implementation is intended for trusted database environments with restricted database roles. Arbitrary untrusted functions, operators, views, extensions and database objects are not fully isolated.
+## How It Works
 
-Result row limits do not guarantee a maximum response size in bytes or a maximum amount of database computation.
-
-SQL validation does not guarantee that a query is semantically valid or executable.
-
-Production deployment requires additional security review, resource controls and appropriate access management.
-
-## Testing
-
-The project includes automated tests covering configuration, database connectivity, schema discovery, SQL validation, query execution and database permission enforcement.
-
-Run the test suite:
-
-```bash
-python -m pytest -v
+```mermaid
+flowchart LR
+    Client[MCP client] -->|stdio| Server[FastMCP server]
+    Server --> Validator[SQLGlot SQL validator]
+    Server --> Tools[Schema and analysis tools]
+    Validator -->|Validated query| Pool[Psycopg connection pool]
+    Tools --> Pool
+    Pool -->|Read-only transaction| DB[(PostgreSQL)]
 ```
 
-Run code quality checks:
+The MCP client starts the Python server as a subprocess and communicates over standard I/O. The server
+validates SQL, uses bounded result fetching, and executes database operations through a configured
+connection pool. PostgreSQL permissions remain the final authorization boundary.
 
-```bash
-ruff check .
-ruff format --check .
-python -m pip check
+### Query lifecycle
+
+```mermaid
+sequenceDiagram
+    participant Client as MCP client
+    participant Server as MCP server
+    participant Validator as SQL validator
+    participant DB as PostgreSQL
+
+    Client->>Server: execute_query
+    Server->>Validator: Validate the statement
+    alt Validation fails
+        Validator-->>Server: Reject the statement
+        Server-->>Client: Return an MCP tool error
+    else Validation succeeds
+        Validator-->>Server: Return the parsed statement
+        Server->>DB: Start a read-only transaction
+        Server->>DB: Execute SQL and fetch limit + 1 rows
+        DB-->>Server: Return available rows
+        Server-->>Client: Return columns, bounded rows, and truncation status
+    end
 ```
 
-## Performance Intelligence
+`execute_query` defaults to 100 rows and may fetch at most the configured `QUERY_MAX_ROWS` limit.
+Fetching one extra row allows the server to indicate whether additional results remain. Use
+`explain_query` to inspect an estimated PostgreSQL execution plan before executing a statement.
 
-The server provides PostgreSQL performance auditing through
-deterministic analysis and read-only database inspection.
+> [!IMPORTANT]
+> SQL validation and read-only transactions are defense-in-depth controls, not substitutes for least-privilege
+> PostgreSQL roles. Never connect with a superuser, database owner, or unrestricted administrative account.
 
-### Features
+## Quick Start
 
-- Estimated query execution plan analysis
-- Recursive execution plan interpretation
-- Index metadata discovery
-- Index storage and usage analysis
-- Potentially unused index detection
-- Missing foreign key index detection
-- Composite foreign key coverage analysis
-- Potentially redundant index detection
-- Safe index creation SQL recommendations
+### Prerequisites
 
-### Performance Tools
+- Python 3.12 or 3.13
+- Docker with Docker Compose
+- An MCP-compatible client
+- PostgreSQL client tools are optional
 
-| MCP Tool | Description |
-|---|---|
-| `explain_query` | Analyze estimated query execution plans |
-| `analyze_indexes` | Inspect database indexes |
-| `get_index_usage_summary` | Summarize index usage and storage |
-| `detect_missing_foreign_key_indexes` | Identify missing index coverage |
-| `recommend_indexes` | Generate optimization recommendations |
+### 1. Clone and create a virtual environment
 
-All performance recommendations are advisory.
-The server does not automatically modify database indexes.
+```sh
+git clone https://github.com/harshbahiram/database-intelligence-mcp.git
+cd database-intelligence-mcp
 
-For architecture, examples, security and limitations, see
-[Performance Intelligence Documentation](docs/performance-intelligence.md).
+python -m venv .venv
+```
 
-## Data Quality Intelligence
+Activate the environment:
 
-The server provides automated data quality analysis
-through six dedicated MCP tools.
+**Windows PowerShell**
 
-| Tool | Capability |
-|---|---|
-| `detect_duplicates` | Identify duplicate business records |
-| `detect_null_values` | Analyze missing values and completeness |
-| `detect_orphan_records` | Detect invalid database references |
-| `profile_column` | Generate statistical column profiles |
-| `score_table_quality` | Calculate configurable quality scores |
-| `generate_data_quality_report` | Generate comprehensive quality audits |
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
 
-### Quality Assessment Dimensions
+**macOS and Linux**
 
-- Completeness
-- Uniqueness
-- Referential integrity
+```sh
+source .venv/bin/activate
+```
 
-The scoring engine supports configurable weights,
-quality grades and assessment coverage.
+Install the project in editable mode:
 
-### Example AI Assistant Requests
+```sh
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
 
-- Find duplicate customer email addresses.
-- Identify columns containing missing values.
-- Check whether orders reference valid customers.
-- Analyze the statistical distribution of product prices.
-- Calculate the data quality score of the customers table.
-- Audit the public schema and recommend improvements.
+### 2. Configure and start PostgreSQL
 
-### Security
+Create a `.env` file in the repository root. Use separate passwords for the PostgreSQL administrator and
+the restricted `mcp_reader` role.
 
-Data quality operations use read-only database access,
-safe SQL construction and permission validation.
+```dotenv
+POSTGRES_DB=database_mcp_db
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=replace_with_admin_password
+POSTGRES_PORT=5433
 
-The server generates recommendations without
-automatically modifying database records.
+DB_HOST=127.0.0.1
+DB_PORT=5433
+DB_NAME=database_mcp_db
+DB_USER=mcp_reader
+DB_PASSWORD=replace_with_reader_password
+```
 
-### Documentation
+Start the sample database:
 
-See [Data Quality Intelligence](docs/data-quality-intelligence.md)
-for architecture, tool parameters, scoring formulas,
-security controls, testing and known limitations.
+```sh
+docker compose up -d --wait postgres
+```
 
-## Operational Intelligence
+On the first start, PostgreSQL initializes the `mcp_reader` role and the sample tables. The default data
+volume preserves database state across later starts.
 
-Database Intelligence MCP provides read-only operational
-monitoring and database visualization capabilities.
+Changing `POSTGRES_PASSWORD` or `DB_PASSWORD` in `.env` does not rotate credentials already stored in an
+existing PostgreSQL volume. Remove the volume only when you intentionally want to reset the local database:
 
-| Tool | Capability |
-|---|---|
-| `get_database_health` | Database health monitoring |
-| `get_database_size` | Storage utilization analysis |
-| `get_active_connections` | Session and connection monitoring |
-| `analyze_table_maintenance` | VACUUM and ANALYZE recommendations |
-| `get_database_locks` | Lock contention analysis |
-| `generate_er_diagram` | Automatic Mermaid ER diagrams |
-| `generate_audit_report` | Comprehensive database auditing |
+```sh
+docker compose down -v
+docker compose up -d --wait postgres
+```
 
-### Example AI Assistant Requests
+The database initialization files are in [scripts/database/](scripts/database/).
 
-- Analyze the current database health.
-- Identify tables consuming the most storage.
-- Find long-running transactions.
-- Identify tables requiring maintenance.
-- Investigate blocking database sessions.
-- Generate an ER diagram of the public schema.
-- Perform a comprehensive database audit.
+### 3. Verify the server
 
-### Comprehensive Audit
+With the sample database running, call `test_connection` from your MCP client. A successful result contains:
 
 ```json
 {
-    "schema": "public",
-    "sections": [
-        "schema",
-        "performance",
-        "health",
-        "storage",
-        "connections",
-        "maintenance",
-        "locks",
-        "diagram",
-        "data_quality"
-    ],
-    "max_tables": 10,
-    "limit": 20
+  "status": "connected",
+  "database": "database_mcp_db",
+  "username": "mcp_reader",
+  "read_only": "on"
 }
 ```
 
-All operational recommendations are advisory. The server
-does not automatically modify database records, execute
-maintenance commands or terminate database sessions.
+## MCP Client Configuration
 
-For detailed architecture, examples and limitations, see
-[Operational Intelligence Documentation](docs/operational-intelligence.md).
+The client launches `database-mcp` or `python -m database_mcp.server` over stdio. Replace placeholder paths
+and credentials with values from your environment.
+
+### Claude Desktop
+
+Use [examples/claude_desktop_config.json](examples/claude_desktop_config.json) as a starting point.
+On Windows, set `command` to the absolute path of `.venv\Scripts\python.exe`.
+
+```json
+{
+  "mcpServers": {
+    "database-intelligence": {
+      "command": "C:\\path\\to\\database-intelligence-mcp\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "database_mcp.server"],
+      "env": {
+        "DB_HOST": "127.0.0.1",
+        "DB_PORT": "5433",
+        "DB_NAME": "database_mcp_db",
+        "DB_USER": "mcp_reader",
+        "DB_PASSWORD": "replace_with_reader_password",
+        "DB_SSLMODE": "prefer"
+      }
+    }
+  }
+}
+```
+
+Restart Claude Desktop after updating its MCP configuration.
+
+### VS Code
+
+Use [examples/vscode_mcp_config.json](examples/vscode_mcp_config.json). The example reads
+`MCP_DB_PASSWORD` from the editor environment and maps it to `DB_PASSWORD`.
+
+**Windows PowerShell**
+
+```powershell
+$readerPassword = Read-Host "PostgreSQL reader password" -AsSecureString
+$env:MCP_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $readerPassword).Password
+code .
+```
+
+**macOS and Linux**
+
+```sh
+read -rsp "PostgreSQL reader password: " MCP_DB_PASSWORD
+echo
+export MCP_DB_PASSWORD
+code .
+```
+
+Run **MCP: List Servers** in VS Code and start `database-intelligence`.
+
+## Sample Database
+
+The Compose setup seeds an e-commerce database with customers, products, orders, and order items.
+
+```mermaid
+erDiagram
+    customers ||--o{ orders : places
+    orders ||--o{ order_items : contains
+    products ||--o{ order_items : "appears in"
+
+    customers {
+        integer id PK
+        varchar name
+        varchar email
+        varchar city
+        timestamptz created_at
+    }
+    products {
+        integer id PK
+        varchar name
+        varchar category
+        numeric price
+        integer stock
+    }
+    orders {
+        integer id PK
+        integer customer_id FK
+        timestamptz order_date
+        varchar status
+    }
+    order_items {
+        integer id PK
+        integer order_id FK
+        integer product_id FK
+        integer quantity
+        numeric unit_price
+    }
+```
+
+Try these examples in your MCP client:
+
+- "Which customer email addresses appear more than once?"
+- "How many orders has each customer placed, including customers with zero orders?"
+- "Show the relationships connected to `public.orders`."
+- "Explain a query that joins customers and orders."
+- "Audit data quality in the `public` schema."
+
+The duplicate check can also be called directly:
+
+```json
+{
+  "table": "customers",
+  "columns": ["email"]
+}
+```
+
+The seed intentionally includes duplicate customers and repeated email addresses for data-quality examples.
+
+## Deployment
+
+### Existing PostgreSQL database
+
+Skip the local database setup and configure the MCP client with a dedicated reader role:
+
+```dotenv
+DB_HOST=db.example.com
+DB_PORT=5432
+DB_NAME=application_db
+DB_USER=mcp_reader
+DB_PASSWORD=your-secret
+DB_SSLMODE=require
+```
+
+For `APP_ENV=production`, the server requires:
+
+- `DB_SSLMODE=verify-full`
+- `DB_SSLROOTCERT` pointing to a trusted CA certificate
+- A database role other than `postgres`
+- A non-empty database password
+
+See [Production Configuration](docs/production-configuration.md) for the complete example and security
+requirements.
+
+### Docker Compose
+
+After starting the sample PostgreSQL database, build the MCP image:
+
+```sh
+docker compose -f docker-compose.yml -f compose.mcp.yml build mcp
+```
+
+The MCP container connects to PostgreSQL through the Compose network at
+`database-mcp-postgres:5432`, while a native Python process connects through the published host port
+`127.0.0.1:5433`.
+
+The container configuration is a hardened local-development path. Run a deployment-specific security review
+before exposing it outside a trusted environment.
+
+## Configuration
+
+| Variable | Default | Description |
+| --- | ---: | --- |
+| `APP_ENV` | `development` | Environment mode: `development`, `testing`, or `production` |
+| `DB_HOST` | `127.0.0.1` | PostgreSQL host |
+| `DB_PORT` | `5433` | PostgreSQL port |
+| `DB_NAME` | required | Database name |
+| `DB_USER` | required | Dedicated database role |
+| `DB_PASSWORD` | required | Database password stored in an environment variable or secret |
+| `DB_SSLMODE` | `prefer` | SSL mode |
+| `DB_SSLROOTCERT` | unset | CA certificate path required for production |
+| `DB_POOL_MIN_SIZE` | `1` | Minimum pooled connections |
+| `DB_POOL_MAX_SIZE` | `5` | Maximum pooled connections |
+| `DB_CONNECT_TIMEOUT` | `5` | Connection timeout in seconds |
+| `DB_STATEMENT_TIMEOUT` | `10000` | Statement timeout in milliseconds |
+| `DB_LOCK_TIMEOUT` | `3000` | Lock wait timeout in milliseconds |
+| `DB_IDLE_TRANSACTION_TIMEOUT` | `30000` | Idle transaction timeout in milliseconds |
+| `QUERY_DEFAULT_LIMIT` | `100` | Default row limit |
+| `QUERY_MAX_ROWS` | `1000` | Maximum allowed row result |
+| `QUERY_MAX_LENGTH` | `10000` | Maximum SQL statement length |
+
+The settings implementation validates default limits, pool limits, database credentials, and timeout
+consistency at startup.
 
 ## MCP Resources and Prompts
 
-Database Intelligence MCP supports tools, resources,
-resource templates, and reusable analysis prompts.
+Fixed-URI resources include:
 
-### MCP Capabilities
+| URI | Purpose |
+| --- | --- |
+| `database://server/info` | Server information |
+| `database://server/capabilities` | Live tool, resource, template, and prompt inventory |
+| `database://server/security` | Security controls and limitations |
+| `database://overview` | Database-wide overview |
+| `database://schemas` | Accessible schema discovery |
 
-| Capability | Count |
-|---|---:|
-| Database intelligence tools | 28 |
-| Fixed-URI resources | 5 |
-| Dynamic resource templates | 2 |
-| Analysis prompts | 10 |
+Resource templates:
 
-### Resource Examples
+| URI template | Purpose |
+| --- | --- |
+| `database://schemas/{schema}` | Schema metadata |
+| `database://schemas/{schema}/tables/{table}` | Table metadata |
 
-- `database://server/info`
-- `database://server/capabilities`
-- `database://server/security`
-- `database://overview`
-- `database://schemas`
-- `database://schemas/public`
-- `database://schemas/public/tables/customers`
+Guided prompts cover database exploration, table analysis, database auditing, query optimization, index
+review, execution-plan analysis, data-quality auditing, health diagnostics, lock contention, and maintenance.
 
-### Available Prompts
+Full examples are documented in [MCP Resources and Prompts](docs/mcp-resources-and-prompts.md).
 
-| Prompt | Purpose |
-|---|---|
-| explore_database | Database exploration |
-| analyze_table | Detailed table analysis |
-| audit_database | Comprehensive database audit |
-| optimize_query | SQL query optimization |
-| review_indexes | Index optimization |
-| analyze_execution_plan | Execution plan interpretation |
-| audit_data_quality | Data quality assessment |
-| diagnose_database_health | Operational health diagnosis |
-| diagnose_lock_contention | Lock contention investigation |
-| review_database_maintenance | Maintenance assessment |
+## Development
 
-Prompts provide structured instructions to connected
-AI assistants. They do not automatically execute
-database operations or apply recommendations.
+Install development dependencies and run the same checks used by CI:
 
-### Documentation
+```sh
+python -m pip install -e ".[dev]"
+ruff check .
+ruff format --check .
+python -m pytest --cov=database_mcp --cov-report=term-missing --cov-fail-under=98
+```
 
-See [MCP Resources and Prompts](docs/mcp-resources-and-prompts.md)
-for architecture, resource templates, prompt arguments,
-security considerations, and usage examples.
+CI tests Python 3.12 and 3.13, starts PostgreSQL 16, and enforces the repository's 98% coverage threshold.
+See [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
-[![Continuous Integration](https://github.com/harshbahiram/database-intelligence-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/harshbahiram/database-intelligence-mcp/actions/workflows/ci.yml)
-## Continuous Integration
+Before submitting a change:
 
-The project uses GitHub Actions to automatically verify
-code quality, security, compatibility, and reliability.
+1. Start the PostgreSQL test environment.
+2. Add focused tests for changed behavior.
+3. Run lint, formatting, and the complete test suite.
+4. Do not include credentials, private queries, or sample production data.
 
-The CI pipeline performs:
+## Documentation
 
-- Python 3.12 and 3.13 compatibility testing.
-- Dependency installation and validation.
-- Ruff linting and formatting checks.
-- PostgreSQL initialization using Docker Compose.
-- Unit and database integration testing.
-- SQL security regression testing.
-- MCP protocol integration testing.
-- Statement and branch coverage measurement.
-- Automated test report generation.
+- [Claude Desktop integration](docs/claude-desktop-integration.md)
+- [Production configuration](docs/production-configuration.md)
+- [MCP resources and prompts](docs/mcp-resources-and-prompts.md)
+- [Performance intelligence](docs/performance-intelligence.md)
+- [Data-quality intelligence](docs/data-quality-intelligence.md)
+- [Operational intelligence](docs/operational-intelligence.md)
+- [Testing and security](docs/testing-and-security.md)
+- [Package distribution](docs/package-distribution.md)
+- [Security policy](SECURITY.md)
 
-The minimum required test coverage is 98%.
+## Security
 
-Test reports and HTML coverage reports are retained
-as GitHub Actions artifacts for 14 days.
+The server is designed around:
 
-## Security and Testing
+- Dedicated, least-privilege PostgreSQL roles
+- SQL validation with SQLGlot
+- Read-only database transactions
+- Statement, lock, and idle-transaction timeouts
+- Query length and result limits
+- A connection-pool boundary
+- Environment-based credential configuration
+- Security and adversarial-SQL regression tests
 
-Database Intelligence MCP implements layered security
-controls and automated regression testing.
+Review [SECURITY.md](SECURITY.md) before production use. Database administrators remain responsible for
+object permissions, row-level security, network controls, and trusted database functions.
 
-### Security Features
+## Contributing and Support
 
-- Read-only PostgreSQL access.
-- SQL validation and restricted function execution.
-- Least-privilege database permissions.
-- Sensitive column access restrictions.
-- Connection and execution timeouts.
-- Sanitized tool error responses.
+The project author is Harsh Rajendra Bahiram.
 
-### Testing
+- Report bugs or setup problems in the [issue tracker](https://github.com/harshbahiram/database-intelligence-mcp/issues)
+- Submit a pull request for a focused change
+- Include affected tool names and reproducible steps in bug reports
+- Remove credentials and confidential query results before posting
 
-The project includes unit tests, database integration
-tests, security regression tests, connection resilience
-tests, and MCP protocol integration tests.
+## License
 
-GitHub Actions verifies Python 3.12 and Python 3.13
-compatibility and enforces a minimum coverage of 98%.
-
-### Documentation
-
-- [Security Policy](SECURITY.md)
-- [Testing and Security Architecture](docs/testing-and-security.md)
-
-Review the documented security limitations before
-deploying the server in production.
-
+Database Intelligence MCP is released under the [MIT License](LICENSE).
