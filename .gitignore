@@ -47,7 +47,12 @@ logs/
 .DS_Store
 Thumbs.db
 
-/docs
+/docs/*
+!/docs/assets/
+/docs/assets/*
+!/docs/assets/screenshots/
+/docs/assets/screenshots/*
+!/docs/assets/screenshots/mcp[1-4].png
 
 # Test coverage artifacts
 .coverage
