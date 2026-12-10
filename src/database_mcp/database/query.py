@@ -2,6 +2,7 @@ from psycopg import sql
 from psycopg_pool import ConnectionPool
 
 from database_mcp.config import Settings
+from database_mcp.security.errors import DuplicateResultLabels
 from database_mcp.security.sql_validator import (
     QueryValidationError,
     validate_sql,
@@ -146,9 +147,11 @@ def execute_query(
             with conn.cursor(name="mcp_query_cursor") as cursor:
                 cursor.execute(normalized_query)
 
-                rows = cursor.fetchmany(limit + 1)
-
                 columns = [column.name for column in cursor.description]
+                if len(set(columns)) != len(columns):
+                    raise DuplicateResultLabels()
+
+                rows = cursor.fetchmany(limit + 1)
 
     truncated = len(rows) > limit
     rows = rows[:limit]

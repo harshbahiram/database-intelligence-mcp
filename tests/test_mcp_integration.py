@@ -168,6 +168,22 @@ async def test_server_status_response(client):
         assert data["status"] == "running"
 
 
+async def test_duplicate_labels_then_unique_aliases(client):
+    async with client() as session:
+        rejected = await session.call_tool(
+            "execute_query", {"query": "SELECT 1 AS private_label, 2 AS private_label"}
+        )
+        assert rejected.isError
+        assert "unique aliases" in rejected.content[0].text
+        assert "private_label" not in rejected.content[0].text
+        success = await session.call_tool(
+            "execute_query", {"query": "SELECT 1 AS first_value, 2 AS second_value"}
+        )
+        data = get_result_data(success)
+        assert data["columns"] == ["first_value", "second_value"]
+        assert data["rows"] == [{"first_value": 1, "second_value": 2}]
+
+
 async def test_connection_response(client):
     async with client() as session:
         result = await session.call_tool("test_connection", {})

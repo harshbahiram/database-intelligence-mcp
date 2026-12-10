@@ -202,6 +202,10 @@ flowchart LR
     Pool -->|Read-only transactions| DB[(PostgreSQL)]
 ```
 
+Query results use column names as dictionary keys. Give each output column a unique name with
+`AS` when joining tables with overlapping names. `execute_query` rejects duplicate labels,
+including when the result is empty.
+
 For `execute_query`, the request lifecycle is:
 
 ```mermaid

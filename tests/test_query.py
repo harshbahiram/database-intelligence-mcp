@@ -226,6 +226,20 @@ def test_execute_join_query(pool: ConnectionPool) -> None:
 @pytest.mark.parametrize(
     "query",
     [
+        "SELECT 1 AS duplicated, 2 AS duplicated",
+        "SELECT o.id, c.id FROM orders o JOIN customers c ON c.id = o.customer_id",
+        "SELECT * FROM orders o JOIN customers c ON c.id = o.customer_id",
+        "SELECT 1 AS duplicated, 2 AS duplicated WHERE FALSE",
+    ],
+)
+def test_duplicate_result_labels_rejected(pool, query):
+    with pytest.raises(ValueError, match="unique aliases"):
+        execute_query(pool, Settings(), query)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
         "DELETE FROM customers",
         "DROP TABLE customers",
         "SELECT pg_sleep(10)",

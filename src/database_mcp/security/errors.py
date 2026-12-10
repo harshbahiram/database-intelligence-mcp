@@ -8,6 +8,13 @@ from psycopg_pool import PoolTimeout
 logger = logging.getLogger(__name__)
 
 
+class DuplicateResultLabels(ValueError):
+    message = "Duplicate result column names. Use unique aliases for each output column."
+
+    def __init__(self):
+        super().__init__(self.message)
+
+
 def get_safe_error_message(error: Exception) -> str:
     """Return a client-safe error message."""
 
@@ -34,6 +41,9 @@ def get_safe_error_message(error: Exception) -> str:
 
     if isinstance(error, Error):
         return "Database operation failed."
+
+    if isinstance(error, DuplicateResultLabels):
+        return DuplicateResultLabels.message
 
     if isinstance(error, ValueError):
         return "Invalid request parameters."
