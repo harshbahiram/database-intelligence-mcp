@@ -1,3 +1,4 @@
+import json
 from urllib.parse import quote, unquote
 
 from mcp.server.fastmcp import Context, FastMCP
@@ -16,28 +17,29 @@ def register_table_resources(mcp: FastMCP) -> None:
         ),
         mime_type="application/json",
     )
-    async def table_overview(schema: str, table: str, ctx: Context) -> str:
+    def table_overview(
+        schema: str,
+        table: str,
+        ctx: Context,
+    ) -> str:
         app = ctx.request_context.lifespan_context
-        return await app.gate.run(lambda: table_details(app.pool, schema, table), resource=True)
 
+        schema = unquote(schema)
+        table = unquote(table)
 
-def table_details(pool, schema, table):
-    schema = unquote(schema)
-    table = unquote(table)
+        result = get_table_overview(
+            pool=app.pool,
+            schema=schema,
+            table=table,
+        )
 
-    result = get_table_overview(
-        pool=pool,
-        schema=schema,
-        table=table,
-    )
+        schema_path = quote(schema, safe="")
+        table_path = quote(table, safe="")
 
-    schema_path = quote(schema, safe="")
-    table_path = quote(table, safe="")
+        result["links"] = {
+            "self": (f"database://schemas/{schema_path}/tables/{table_path}"),
+            "schema": f"database://schemas/{schema_path}",
+            "database": "database://overview",
+        }
 
-    result["links"] = {
-        "self": (f"database://schemas/{schema_path}/tables/{table_path}"),
-        "schema": f"database://schemas/{schema_path}",
-        "database": "database://overview",
-    }
-
-    return result
+        return json.dumps(result)

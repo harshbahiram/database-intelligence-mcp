@@ -1,29 +1,23 @@
 from collections import Counter
-from collections.abc import Iterable
-from heapq import nsmallest
-
-from database_mcp.contracts import Row
 
 
-def summarize_connections(sessions: list[dict]) -> Row:
+def summarize_connections(sessions: list[dict]) -> dict:
     """Summarize visible database sessions."""
 
     states = Counter(session["state"] or "unknown" for session in sessions)
 
-    return connection_summary(states, Counter(row["wait_event_type"] for row in sessions))
-
-
-def connection_summary(states: Counter, waits: Counter) -> Row:
     return {
-        "total_connections": states.total(),
+        "total_connections": len(sessions),
         "active_connections": states["active"],
         "idle_connections": states["idle"],
         "idle_in_transaction": (
             states["idle in transaction"] + states["idle in transaction (aborted)"]
         ),
         "unknown_state_connections": states["unknown"],
-        "waiting_connections": states.total() - waits[None],
-        "lock_waiting_connections": waits["Lock"],
+        "waiting_connections": sum(session["wait_event_type"] is not None for session in sessions),
+        "lock_waiting_connections": sum(
+            session["wait_event_type"] == "Lock" for session in sessions
+        ),
         "state_distribution": dict(sorted(states.items())),
     }
 
@@ -33,7 +27,7 @@ def analyze_connections(
     long_query_seconds: int = 60,
     long_transaction_seconds: int = 300,
     idle_transaction_seconds: int = 60,
-) -> list[Row]:
+) -> list[dict]:
     """Identify potentially problematic database sessions."""
 
     findings = []
@@ -115,41 +109,11 @@ def analyze_connections(
                 }
             )
 
-    return sorted(findings, key=finding_order)
-
-
-def finding_order(item: Row):
-    return (item["severity"] != "warning", -item.get("duration_seconds", 0), item["pid"])
-
-
-def connection_page(rows: Iterable[Row], state: str | None, limit: int, thresholds: dict) -> Row:
-    states: Counter[str] = Counter()
-    waits: Counter[str | None] = Counter()
-    connections: list[Row] = []
-    matched = finding_count = 0
-
-    def observations():
-        nonlocal matched, finding_count
-        for row in rows:
-            current = row["state"] or "unknown"
-            states[current] += 1
-            waits[row["wait_event_type"]] += 1
-            if state is None or current == state:
-                matched += 1
-                if len(connections) < limit:
-                    connections.append(row)
-                findings = analyze_connections([row], **thresholds)
-                finding_count += len(findings)
-                yield from findings
-
-    findings = nsmallest(limit, observations(), key=finding_order)
-    return {
-        "summary": connection_summary(states, waits),
-        "matched_connections": matched,
-        "returned_connections": len(connections),
-        "connections": connections,
-        "truncated": matched > limit,
-        "finding_count": finding_count,
-        "findings": findings,
-        "findings_truncated": finding_count > limit,
-    }
+    return sorted(
+        findings,
+        key=lambda item: (
+            item["severity"] != "warning",
+            -item.get("duration_seconds", 0),
+            item["pid"],
+        ),
+    )

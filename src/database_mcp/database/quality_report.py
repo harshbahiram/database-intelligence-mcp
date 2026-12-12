@@ -2,7 +2,7 @@ import logging
 from datetime import UTC, datetime
 
 from psycopg import Error
-from psycopg_pool import PoolTimeout
+from psycopg_pool import ConnectionPool, PoolTimeout
 
 from database_mcp.analyzers.quality_findings import (
     SEVERITY_ORDER,
@@ -14,9 +14,8 @@ from database_mcp.analyzers.quality_scoring import (
     validate_weights,
 )
 from database_mcp.config import Settings
-from database_mcp.contracts import DatabasePool, Row
 from database_mcp.database.quality_score import score_table_quality
-from database_mcp.database.schema import get_relationships, list_tables
+from database_mcp.database.schema import list_tables
 from database_mcp.database.schema_overview import audit_scope_has_tables
 
 logger = logging.getLogger(__name__)
@@ -25,7 +24,7 @@ MAX_AUDIT_TABLES = 50
 
 
 def generate_data_quality_report(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     settings: Settings,
     schema: str = "public",
     table: str | None = None,
@@ -33,9 +32,7 @@ def generate_data_quality_report(
     include_integrity: bool = True,
     weights: dict[str, float] | None = None,
     max_tables: int = 10,
-    *,
-    relationships: list[dict] | None = None,
-) -> Row:
+) -> dict:
     """Generate a bounded, read-only data quality audit."""
 
     if not 1 <= max_tables <= MAX_AUDIT_TABLES:
@@ -72,10 +69,7 @@ def generate_data_quality_report(
 
     for table_name in selected_tables:
         try:
-            if include_integrity and relationships is None:
-                relationships = get_relationships(pool, schema)
             report = score_table_quality(
-                relationships=relationships,
                 pool=pool,
                 settings=settings,
                 schema=schema,

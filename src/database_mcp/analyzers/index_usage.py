@@ -1,6 +1,3 @@
-from database_mcp.contracts import Row
-
-
 def classify_index_usage(index: dict) -> str:
     """Classify an index using its properties and usage statistics."""
 
@@ -19,7 +16,7 @@ def classify_index_usage(index: dict) -> str:
     return "used"
 
 
-def summarize_index_usage(indexes: list[dict]) -> Row:
+def summarize_index_usage(indexes: list[dict]) -> dict:
     """Summarize index usage and storage consumption."""
 
     summary = {

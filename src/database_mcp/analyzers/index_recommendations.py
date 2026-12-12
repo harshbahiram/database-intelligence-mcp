@@ -1,7 +1,5 @@
 from psycopg import sql
 
-from database_mcp.contracts import Row
-
 
 def generate_create_index_sql(
     schema: str,
@@ -26,7 +24,7 @@ def generate_create_index_sql(
 
 def recommend_missing_indexes(
     findings: list[dict],
-) -> list[Row]:
+) -> list[dict]:
     """Generate deduplicated foreign key index recommendations."""
 
     recommendations = []
@@ -87,16 +85,12 @@ def is_redundancy_candidate(index: dict) -> bool:
 
 def find_redundant_indexes(
     indexes: list[dict],
-) -> list[Row]:
+) -> list[dict]:
     """Identify potentially overlapping B-tree indexes."""
 
     candidates = [index for index in indexes if is_redundancy_candidate(index)]
 
     findings = []
-
-    by_table: dict[tuple[str, str], list[dict]] = {}
-    for index in candidates:
-        by_table.setdefault((index["schema"], index["table"]), []).append(index)
 
     for index in candidates:
         if index["is_primary"] or index["is_unique"] or index["supports_constraint"]:
@@ -104,8 +98,12 @@ def find_redundant_indexes(
 
         keys = index["key_columns"]
 
-        for other in by_table[index["schema"], index["table"]]:
-            if index["index_name"] == other["index_name"]:
+        for other in candidates:
+            if (
+                index["schema"] != other["schema"]
+                or index["table"] != other["table"]
+                or index["index_name"] == other["index_name"]
+            ):
                 continue
 
             other_keys = other["key_columns"]
@@ -141,7 +139,7 @@ def find_redundant_indexes(
 
 def recommend_unused_indexes(
     indexes: list[dict],
-) -> list[Row]:
+) -> list[dict]:
     """Generate review recommendations for indexes with zero scans."""
 
     return [

@@ -1,7 +1,5 @@
 import math
 
-from database_mcp.contracts import Row
-
 DEFAULT_WEIGHTS = {
     "completeness": 40.0,
     "uniqueness": 30.0,
@@ -34,7 +32,7 @@ def validate_weights(
     return resolved
 
 
-def classify_quality(score: float | None) -> Row:
+def classify_quality(score: float | None) -> dict:
     """Classify an overall quality score."""
 
     if score is None:
@@ -66,7 +64,7 @@ def classify_quality(score: float | None) -> Row:
 def calculate_quality_score(
     dimensions: dict[str, float | None],
     weights: dict[str, float] | None = None,
-) -> Row:
+) -> dict:
     """Calculate a weighted score using available dimensions."""
 
     resolved_weights = validate_weights(weights)
@@ -110,7 +108,7 @@ def calculate_quality_score(
             "configured_weight": weight,
             "effective_weight": round(effective_weight, 2),
             "included": included,
-            "contribution": (round(active[name] * weight / total_weight, 2) if included else None),
+            "contribution": (round(value * weight / total_weight, 2) if included else None),
         }
 
     return {

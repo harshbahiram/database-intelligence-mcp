@@ -1,20 +1,22 @@
+from psycopg_pool import ConnectionPool
+
 from database_mcp.analyzers.connections import (
-    connection_page,
+    analyze_connections,
+    summarize_connections,
 )
 from database_mcp.config import Settings
-from database_mcp.contracts import DatabasePool, Row, required_row
 from database_mcp.database.query import resolve_limit
 
 
 def get_active_connections(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     settings: Settings,
     state: str | None = None,
     limit: int | None = None,
     long_query_seconds: int = 60,
     long_transaction_seconds: int = 300,
     idle_transaction_seconds: int = 60,
-) -> Row:
+) -> dict:
     """Monitor client sessions connected to the current database."""
 
     limit = resolve_limit(settings, limit)
@@ -120,17 +122,34 @@ def get_active_connections(
         with conn.transaction():
             conn.execute("SET TRANSACTION READ ONLY")
 
-            database = required_row(conn.execute("SELECT current_database() AS database"))
+            database = conn.execute("SELECT current_database() AS database").fetchone()
 
-            with conn.cursor() as cursor:
-                page = connection_page(cursor.stream(query), state, limit, thresholds)
+            sessions = conn.execute(query).fetchall()
+
+    summary = summarize_connections(sessions)
+
+    filtered = [
+        session for session in sessions if state is None or (session["state"] or "unknown") == state
+    ]
+
+    findings = analyze_connections(
+        sessions=filtered,
+        **thresholds,
+    )
 
     return {
         "database": database["database"],
         "state_filter": state,
-        **page,
+        "summary": summary,
+        "matched_connections": len(filtered),
+        "returned_connections": len(filtered[:limit]),
+        "connections": filtered[:limit],
         "thresholds": thresholds,
         "limit": limit,
+        "truncated": len(filtered) > limit,
+        "finding_count": len(findings),
+        "findings": findings[:limit],
+        "findings_truncated": len(findings) > limit,
         "note": (
             "The monitoring session itself is excluded. "
             "Session details depend on PostgreSQL permissions. "

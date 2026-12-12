@@ -1,4 +1,4 @@
-from psycopg import sql
+from psycopg_pool import ConnectionPool
 
 from database_mcp.analyzers.storage import (
     analyze_storage,
@@ -8,23 +8,23 @@ from database_mcp.analyzers.storage import (
     summarize_storage,
 )
 from database_mcp.config import Settings
-from database_mcp.contracts import DatabasePool, Row, required_row
 from database_mcp.database.query import resolve_limit
-from database_mcp.security.schema import validate_schema_name
 
 
 def get_database_size(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     settings: Settings,
     schema: str | None = None,
     limit: int | None = None,
-) -> Row:
+) -> dict:
     """Analyze accessible PostgreSQL physical storage."""
 
     limit = resolve_limit(settings, limit)
 
-    if schema is not None:
-        validate_schema_name(schema)
+    if schema is not None and (
+        schema.lower() == "information_schema" or schema.lower().startswith("pg_")
+    ):
+        raise ValueError("System schemas are not allowed.")
 
     database_query = """
         SELECT
@@ -73,59 +73,32 @@ def get_database_size(
           AND has_schema_privilege(n.oid, 'USAGE')
           AND has_table_privilege(c.oid, 'SELECT')
 
+        ORDER BY
+            total_size_bytes DESC,
+            n.nspname,
+            c.relname
     """
-
-    observations = sql.SQL("""
-        WITH sizes AS MATERIALIZED ({}), schemas AS (
-            SELECT schema, count(*) AS table_count,
-                   sum(table_size_bytes)::bigint AS table_size_bytes,
-                   sum(index_size_bytes)::bigint AS index_size_bytes,
-                   sum(toast_size_bytes)::bigint AS toast_size_bytes,
-                   sum(total_size_bytes)::bigint AS total_size_bytes
-            FROM sizes GROUP BY schema
-        ), ranked AS (
-            SELECT sizes.*, row_number() OVER (
-                ORDER BY total_size_bytes DESC, schema, "table"
-            ) AS position FROM sizes
-        )
-        SELECT 0 AS position, to_jsonb(schemas) AS item FROM schemas
-        UNION ALL
-        SELECT position, to_jsonb(ranked) - 'position' FROM ranked
-        WHERE position <= %s OR total_size_bytes >= 1048576
-        ORDER BY position
-    """).format(sql.SQL(storage_query))
 
     with pool.connection() as conn:
         with conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-            database = required_row(conn.execute(database_query))
-            totals = []
-            tables = []
-            findings: list[Row] = []
-            finding_count = 0
-            total_bytes = 0
-            with conn.cursor() as cursor:
-                for observation in cursor.stream(observations, (schema, schema, limit)):
-                    item = observation["item"]
-                    position = observation["position"]
-                    if position == 0:
-                        totals.append(item)
-                        total_bytes += item["total_size_bytes"]
-                        continue
-                    if position <= limit:
-                        tables.append(item)
-                    entries = analyze_storage([item], total_bytes)
-                    finding_count += len(entries)
-                    findings.extend(entries[: limit - len(findings)])
 
-    summary = summarize_storage(totals)
-    schemas = summarize_schema_storage(totals)
+            database = conn.execute(
+                database_query,
+            ).fetchone()
+
+            tables = conn.execute(
+                storage_query,
+                (schema, schema),
+            ).fetchall()
+
+    summary = summarize_storage(tables)
 
     database_bytes = database["database_size_bytes"]
 
     largest_tables = []
 
-    for table in tables:
+    for table in tables[:limit]:
         largest_tables.append(
             {
                 **table,
@@ -140,6 +113,8 @@ def get_database_size(
             }
         )
 
+    findings = analyze_storage(tables)
+
     return {
         "database": database["database"],
         "schema": schema,
@@ -150,14 +125,14 @@ def get_database_size(
             database_bytes,
         ),
         "summary": summary,
-        "schemas": schemas,
+        "schemas": summarize_schema_storage(tables),
         "largest_tables": largest_tables,
         "returned_tables": len(largest_tables),
         "limit": limit,
-        "truncated": summary["table_count"] > limit,
-        "finding_count": finding_count,
-        "findings": findings,
-        "findings_truncated": finding_count > limit,
+        "truncated": len(tables) > limit,
+        "finding_count": len(findings),
+        "findings": findings[:limit],
+        "findings_truncated": len(findings) > limit,
         "note": (
             "Storage summaries include accessible physical "
             "ordinary tables, including partition leaves. "

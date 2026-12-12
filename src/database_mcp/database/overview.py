@@ -1,11 +1,12 @@
 from datetime import UTC, datetime
 
+from psycopg_pool import ConnectionPool
+
 from database_mcp.analyzers.storage import format_bytes
-from database_mcp.contracts import DatabasePool, Row, required_row
 from database_mcp.database.health import get_database_health
 
 
-def get_database_overview(pool: DatabasePool) -> Row:
+def get_database_overview(pool: ConnectionPool) -> dict:
     """Retrieve database information and accessible schema statistics."""
 
     database_query = """
@@ -55,7 +56,7 @@ def get_database_overview(pool: DatabasePool) -> Row:
         with conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
 
-            database = required_row(conn.execute(database_query))
+            database = conn.execute(database_query).fetchone()
 
             schemas = conn.execute(schema_query).fetchall()
 

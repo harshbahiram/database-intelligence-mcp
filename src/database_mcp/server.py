@@ -1,14 +1,11 @@
-import asyncio
-import logging
 from collections.abc import AsyncIterator
-from contextlib import ExitStack, asynccontextmanager
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from mcp.server.fastmcp import Context, FastMCP
-from pydantic_core import to_json
+from psycopg_pool import ConnectionPool
 
 from database_mcp.config import Settings
-from database_mcp.contracts import DatabasePool, Row
 from database_mcp.database.connection import create_pool
 from database_mcp.database.health import check_connection
 from database_mcp.prompts.analysis import register_analysis_prompts
@@ -23,8 +20,6 @@ from database_mcp.resources.database import register_database_resources
 from database_mcp.resources.schema import register_schema_resources
 from database_mcp.resources.server import register_server_resources
 from database_mcp.resources.table import register_table_resources
-from database_mcp.security.errors import ResponseBudgetExceeded
-from database_mcp.security.runtime import RequestGate, database_tool
 from database_mcp.tools.audit import register_audit_tools
 from database_mcp.tools.data_quality import register_data_quality_tools
 from database_mcp.tools.health import register_health_tools
@@ -36,73 +31,26 @@ from database_mcp.tools.visualization import register_visualization_tools
 
 @dataclass
 class AppContext:
-    pool: DatabasePool
+    pool: ConnectionPool
     settings: Settings
-    gate: RequestGate
 
 
 @asynccontextmanager
 async def lifespan(
     server: FastMCP,
 ) -> AsyncIterator[AppContext]:
-    # Pool workers log libpq exception text, which can contain connection details.
+    settings = Settings()
 
-    def redact(record):
-        record.msg, record.args, record.exc_info = "Database pool event", (), None
-        return True
+    with create_pool(settings) as pool:
+        pool.wait(timeout=settings.db_connect_timeout)
 
-    with ExitStack() as stack:
-        for name in ("psycopg", "psycopg.pool"):
-            pool_log = logging.getLogger(name)
-            pool_log.addFilter(redact)
-            stack.callback(pool_log.removeFilter, redact)
-        try:
-            settings = Settings()
-            pool = stack.enter_context(create_pool(settings))
-            await asyncio.to_thread(pool.wait, settings.db_connect_timeout)
-        except Exception:
-            raise RuntimeError(
-                "Database startup failed. Check configuration and reader grants."
-            ) from None
-        gate = RequestGate(settings)
-        try:
-            yield AppContext(pool, settings, gate)
-        finally:
-            await asyncio.gather(*gate.active, return_exceptions=True)
-
-
-class DatabaseServer(FastMCP):
-    def check_result_size(self, payload) -> None:
-        try:
-            request = self.get_context().request_context
-        except ValueError:
-            # Static discovery resources can also be inspected outside a session.
-            return
-        settings = request.lifespan_context.settings
-        if len(to_json(payload, exclude_none=True, by_alias=True)) > settings.response_max_bytes:
-            raise ResponseBudgetExceeded()
-
-    async def read_resource(self, uri):
-        contents = list(await super().read_resource(uri))
-        self.check_result_size(
-            {
-                "contents": [
-                    {"uri": str(uri), "mimeType": item.mime_type, "text": item.content}
-                    for item in contents
-                ]
-            }
+        yield AppContext(
+            pool=pool,
+            settings=settings,
         )
-        return contents
-
-    async def call_tool(self, name, arguments):
-        result = await super().call_tool(name, arguments)
-        content, structured = result
-        payload = {"content": content, "structuredContent": structured, "isError": False}
-        self.check_result_size(payload)
-        return result
 
 
-mcp = DatabaseServer(
+mcp = FastMCP(
     "Database Intelligence MCP",
     lifespan=lifespan,
 )
@@ -136,8 +84,7 @@ def server_status() -> dict[str, str]:
 
 
 @mcp.tool()
-@database_tool
-def test_connection(ctx: Context) -> Row:
+def test_connection(ctx: Context) -> dict:
     """Verify database connectivity and retrieve connection information."""
     pool = ctx.request_context.lifespan_context.pool
     return check_connection(pool)

@@ -1,14 +1,24 @@
 from datetime import UTC, datetime
 
-from database_mcp.contracts import DatabasePool, Row
-from database_mcp.database.schema import relationship_page
+from psycopg_pool import ConnectionPool
+
+from database_mcp.database.schema import get_relationships
 from database_mcp.security.errors import AuditScopeUnavailable
-from database_mcp.security.schema import validate_schema_name
 
 MAX_SCHEMA_OBJECTS = 100
 
 
-def audit_scope_has_tables(pool: DatabasePool, schema: str) -> bool:
+def validate_schema_name(schema: str) -> None:
+    """Reject empty names and PostgreSQL system schemas."""
+
+    if not schema or not schema.strip():
+        raise ValueError("Schema name cannot be empty.")
+
+    if schema.lower() == "information_schema" or schema.lower().startswith("pg_"):
+        raise ValueError("System schemas are not allowed.")
+
+
+def audit_scope_has_tables(pool: ConnectionPool, schema: str) -> bool:
     """Check schema USAGE and visible relations in one catalog observation."""
     validate_schema_name(schema)
     query = """
@@ -25,7 +35,7 @@ def audit_scope_has_tables(pool: DatabasePool, schema: str) -> bool:
     return row["has_tables"]
 
 
-def discover_schemas(pool: DatabasePool) -> list[Row]:
+def discover_schemas(pool: ConnectionPool) -> list[dict]:
     """Discover accessible non-system schemas."""
 
     query = """
@@ -46,10 +56,10 @@ def discover_schemas(pool: DatabasePool) -> list[Row]:
 
 
 def get_schema_overview(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     schema: str,
     limit: int = MAX_SCHEMA_OBJECTS,
-) -> Row:
+) -> dict:
     """Retrieve accessible objects and relationships for a schema."""
 
     validate_schema_name(schema)
@@ -67,7 +77,7 @@ def get_schema_overview(
     """
 
     objects_query = """
-        WITH objects AS (SELECT
+        SELECT
             c.relname AS name,
 
             CASE c.relkind
@@ -95,17 +105,7 @@ def get_schema_overview(
           AND c.relpersistence IN ('p', 'u')
           AND has_table_privilege(c.oid, 'SELECT')
 
-        )
-        SELECT name, object_type, column_count,
-               count(*) OVER () AS total_objects,
-               count(*) FILTER (WHERE object_type IN ('table','partitioned_table'))
-                   OVER () AS tables,
-               count(*) FILTER (WHERE object_type = 'view') OVER () AS views,
-               count(*) FILTER (WHERE object_type = 'materialized_view')
-                   OVER () AS materialized_views,
-               count(*) FILTER (WHERE object_type = 'foreign_table') OVER () AS foreign_tables,
-               sum(column_count) OVER () AS total_columns
-        FROM objects ORDER BY name LIMIT %s
+        ORDER BY c.relname
     """
 
     with pool.connection() as conn:
@@ -122,40 +122,42 @@ def get_schema_overview(
 
             objects = conn.execute(
                 objects_query,
-                (metadata["schema_oid"], limit),
+                (metadata["schema_oid"],),
             ).fetchall()
 
-    relationships, relationship_count = relationship_page(pool, schema, limit)
+    relationships = get_relationships(pool, schema)
+
     summary = {
-        key: int(objects[0][key]) if objects else 0
-        for key in (
-            "total_objects",
-            "tables",
-            "views",
-            "materialized_views",
-            "foreign_tables",
-            "total_columns",
-        )
+        "total_objects": len(objects),
+        "tables": sum(
+            item["object_type"]
+            in {
+                "table",
+                "partitioned_table",
+            }
+            for item in objects
+        ),
+        "views": sum(item["object_type"] == "view" for item in objects),
+        "materialized_views": sum(item["object_type"] == "materialized_view" for item in objects),
+        "foreign_tables": sum(item["object_type"] == "foreign_table" for item in objects),
+        "total_columns": sum(item["column_count"] for item in objects),
+        "foreign_keys": len(relationships),
     }
-    summary["foreign_keys"] = relationship_count
-    for item in objects:
-        for key in summary:
-            item.pop(key, None)
 
     return {
         "schema": schema,
         "generated_at": datetime.now(UTC).isoformat(),
         "summary": summary,
-        "objects": objects,
-        "relationships": relationships,
+        "objects": objects[:limit],
+        "relationships": relationships[:limit],
         "returned_objects": min(len(objects), limit),
         "returned_relationships": min(
             len(relationships),
             limit,
         ),
         "limit": limit,
-        "objects_truncated": summary["total_objects"] > limit,
-        "relationships_truncated": (relationship_count > limit),
+        "objects_truncated": len(objects) > limit,
+        "relationships_truncated": (len(relationships) > limit),
         "note": (
             "Only objects with table-level SELECT permission "
             "are included. Relationships are collected "

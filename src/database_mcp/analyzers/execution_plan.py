@@ -1,8 +1,6 @@
 from collections import Counter
 from collections.abc import Iterator
 
-from database_mcp.contracts import Row
-
 
 def walk_plan(plan: dict) -> Iterator[dict]:
     """Traverse all nodes in a PostgreSQL execution plan."""
@@ -13,7 +11,7 @@ def walk_plan(plan: dict) -> Iterator[dict]:
         yield from walk_plan(child)
 
 
-def analyze_execution_plan(plan: dict) -> Row:
+def analyze_execution_plan(plan: dict) -> dict:
     """Analyze estimated PostgreSQL execution plan operations."""
 
     nodes = list(walk_plan(plan))

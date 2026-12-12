@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
-from database_mcp.contracts import DatabasePool, Row
+from psycopg_pool import ConnectionPool
+
 from database_mcp.database.performance import analyze_indexes
 from database_mcp.database.schema import (
     describe_table,
@@ -13,7 +14,7 @@ MAX_TABLE_ITEMS = 100
 
 
 def validate_table_access(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     schema: str,
     table: str,
 ) -> None:
@@ -34,7 +35,7 @@ def validate_table_access(
 
         WHERE n.nspname = %s
           AND c.relname = %s
-          AND c.relkind IN ('r', 'p')
+          AND c.relkind = 'r'
           AND c.relpersistence IN ('p', 'u')
           AND has_schema_privilege(n.oid, 'USAGE')
           AND has_table_privilege(c.oid, 'SELECT')
@@ -51,11 +52,11 @@ def validate_table_access(
 
 
 def get_table_overview(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     table: str,
     schema: str = "public",
     limit: int = MAX_TABLE_ITEMS,
-) -> Row:
+) -> dict:
     """Retrieve comprehensive metadata for an accessible table."""
 
     if not 1 <= limit <= MAX_TABLE_ITEMS:

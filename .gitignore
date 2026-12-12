@@ -48,7 +48,6 @@ logs/
 Thumbs.db
 
 /docs/*
-!/docs/remediation.md
 !/docs/assets/
 /docs/assets/*
 !/docs/assets/screenshots/
@@ -71,4 +70,5 @@ dist/
 *.egg-info/
 .eggs/
 
+SECURITY.md
 /.github/prompts

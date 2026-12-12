@@ -1,9 +1,10 @@
+from psycopg_pool import ConnectionPool
+
 from database_mcp.analyzers.quality_scoring import (
     calculate_quality_score,
     validate_weights,
 )
 from database_mcp.config import Settings
-from database_mcp.contracts import DatabasePool, Row
 from database_mcp.database.data_quality import (
     calculate_percentage,
     detect_duplicates,
@@ -14,7 +15,7 @@ from database_mcp.database.schema import get_relationships
 
 
 def score_table_quality(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     settings: Settings,
     table: str,
     schema: str = "public",
@@ -22,9 +23,7 @@ def score_table_quality(
     unique_columns: list[str] | None = None,
     include_integrity: bool = True,
     weights: dict[str, float] | None = None,
-    *,
-    relationships: list[dict] | None = None,
-) -> Row:
+) -> dict:
     """Evaluate completeness, uniqueness and referential integrity."""
 
     weights = validate_weights(weights)
@@ -53,7 +52,7 @@ def score_table_quality(
             table=table,
             schema=schema,
             columns=unique_columns,
-            include_samples=False,
+            limit=1,
         )
 
         excess = duplicates["excess_duplicate_rows"]
@@ -76,8 +75,7 @@ def score_table_quality(
     orphan_references = 0
 
     if include_integrity:
-        if relationships is None:
-            relationships = get_relationships(pool, schema)
+        relationships = get_relationships(pool, schema)
 
         for relationship in relationships:
             if relationship["source_table"] != table:
@@ -93,7 +91,7 @@ def score_table_quality(
                 target_table=relationship["target_table"],
                 target_columns=relationship["target_columns"],
                 match_type=relationship.get("match_type", "simple"),
-                include_samples=False,
+                limit=1,
             )
 
             checked_references += result["checked_rows"]

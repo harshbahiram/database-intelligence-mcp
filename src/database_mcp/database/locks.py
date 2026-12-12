@@ -1,22 +1,21 @@
-from psycopg import sql
+from psycopg_pool import ConnectionPool
 
 from database_mcp.analyzers.locks import (
-    blocking_finding,
-    contention_notice,
-    lock_page,
+    analyze_lock_contention,
+    summarize_blocking,
+    summarize_locks,
 )
 from database_mcp.config import Settings
-from database_mcp.contracts import DatabasePool, Row, required_row
 from database_mcp.database.query import resolve_limit
 
 
 def get_database_locks(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     settings: Settings,
     waiting_only: bool = False,
     limit: int | None = None,
     long_wait_seconds: int = 30,
-) -> Row:
+) -> dict:
     """Monitor database locks and blocking relationships."""
 
     limit = resolve_limit(settings, limit)
@@ -121,55 +120,36 @@ def get_database_locks(
         with conn.transaction():
             conn.execute("SET TRANSACTION READ ONLY")
 
-            database = required_row(conn.execute("SELECT current_database() AS database"))
+            database = conn.execute("SELECT current_database() AS database").fetchone()
 
-            with conn.cursor() as cursor:
-                page = lock_page(cursor.stream(locks_query), waiting_only, long_wait_seconds, limit)
-            # Compute summaries on the complete graph and return bounded detail pages.
-            graph = required_row(
-                conn.execute(
-                    sql.SQL("""
-                WITH edges AS MATERIALIZED ({}), groups AS (
-                    SELECT blocking_pid, min(blocked_pid) AS first_pid,
-                           array_agg(blocked_pid ORDER BY blocked_pid) AS blocked
-                    FROM edges GROUP BY blocking_pid HAVING blocking_pid = 0 OR count(*) >= 2
-                )
-                SELECT count(*) AS blocking_relationships,
-                       count(DISTINCT blocked_pid) AS blocked_sessions,
-                       count(DISTINCT blocking_pid) FILTER (WHERE blocking_pid <> 0)
-                           AS blocking_sessions,
-                       coalesce(bool_or(blocking_pid = 0), false) AS prepared_transaction_blockers,
-                       (SELECT count(*) FROM groups) AS group_count,
-                       (SELECT json_agg(g) FROM (SELECT * FROM groups
-                            ORDER BY first_pid, blocking_pid LIMIT %s) g) AS groups,
-                       (SELECT json_agg(e) FROM (SELECT * FROM edges
-                            ORDER BY blocked_pid, blocking_pid LIMIT %s) e) AS details
-                FROM edges
-            """).format(sql.SQL(blocking_query)),
-                    (limit, limit),
-                )
-            )
-    relationships = graph.pop("details") or []
-    groups = graph.pop("groups") or []
-    findings = page["findings"]
-    for group in groups[: limit - len(findings)]:
-        findings.append(blocking_finding(group["blocking_pid"], group["blocked"]))
-    group_count = graph.pop("group_count")
-    if graph["blocking_relationships"] and len(findings) < limit:
-        findings.append(contention_notice())
-    finding_count = page["finding_count"] + group_count + bool(graph["blocking_relationships"])
+            locks = conn.execute(locks_query).fetchall()
+
+            relationships = conn.execute(blocking_query).fetchall()
+
+    filtered = [lock for lock in locks if not waiting_only or not lock["granted"]]
+
+    findings = analyze_lock_contention(
+        locks=locks,
+        relationships=relationships,
+        long_wait_seconds=long_wait_seconds,
+    )
 
     return {
         "database": database["database"],
         "waiting_only": waiting_only,
         "long_wait_seconds": long_wait_seconds,
-        **page,
-        "blocking_summary": graph,
-        "blocking_relationships": relationships,
-        "blocking_relationships_truncated": graph["blocking_relationships"] > limit,
-        "finding_count": finding_count,
-        "findings_truncated": finding_count > limit,
+        "summary": summarize_locks(locks),
+        "blocking_summary": summarize_blocking(relationships),
+        "matched_locks": len(filtered),
+        "returned_locks": len(filtered[:limit]),
+        "locks": filtered[:limit],
+        "blocking_relationships": relationships[:limit],
+        "blocking_relationships_truncated": (len(relationships) > limit),
+        "finding_count": len(findings),
+        "findings": findings[:limit],
+        "findings_truncated": len(findings) > limit,
         "limit": limit,
+        "truncated": len(filtered) > limit,
         "note": (
             "Lock information is a point-in-time observation. "
             "Session visibility depends on database permissions. "

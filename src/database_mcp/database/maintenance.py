@@ -1,24 +1,28 @@
+from psycopg_pool import ConnectionPool
+
 from database_mcp.analyzers.maintenance import (
-    maintenance_page,
+    analyze_table_maintenance as analyze_metrics,
+)
+from database_mcp.analyzers.maintenance import (
+    summarize_maintenance,
 )
 from database_mcp.config import Settings
-from database_mcp.contracts import DatabasePool, Row, required_row
 from database_mcp.database.query import resolve_limit
-from database_mcp.security.schema import validate_schema_name
 
 
 def analyze_table_maintenance(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     settings: Settings,
     schema: str = "public",
     table: str | None = None,
     limit: int | None = None,
-) -> Row:
+) -> dict:
     """Analyze maintenance statistics for accessible tables."""
 
     limit = resolve_limit(settings, limit)
 
-    validate_schema_name(schema)
+    if schema.lower() == "information_schema" or schema.lower().startswith("pg_"):
+        raise ValueError("System schemas are not allowed.")
 
     configuration_query = """
         SELECT
@@ -88,14 +92,32 @@ def analyze_table_maintenance(
         with conn.transaction():
             conn.execute("SET TRANSACTION READ ONLY")
 
-            configuration = required_row(conn.execute(configuration_query))
+            configuration = conn.execute(configuration_query).fetchone()
 
-            with conn.cursor() as cursor:
-                rows = cursor.stream(maintenance_query, (schema, table, table))
-                tables, summary = maintenance_page(rows, limit)
+            tables = conn.execute(
+                maintenance_query,
+                (schema, table, table),
+            ).fetchall()
 
     if table is not None and not tables:
         raise ValueError(f"Table '{schema}.{table}' not found or inaccessible.")
+
+    for item in tables:
+        item["maintenance"] = analyze_metrics(item)
+
+    status_order = {
+        "warning": 0,
+        "review": 1,
+        "healthy": 2,
+    }
+
+    tables.sort(
+        key=lambda item: (
+            status_order[item["maintenance"]["status"]],
+            -item["dead_tuples"],
+            item["table"],
+        ),
+    )
 
     findings = []
 
@@ -115,11 +137,11 @@ def analyze_table_maintenance(
         "schema": schema,
         "table": table,
         "configuration": configuration,
-        "summary": summary,
-        "tables": tables,
-        "returned_tables": len(tables),
+        "summary": summarize_maintenance(tables),
+        "tables": tables[:limit],
+        "returned_tables": len(tables[:limit]),
         "limit": limit,
-        "truncated": summary["total_tables"] > limit,
+        "truncated": len(tables) > limit,
         "configuration_findings": findings,
         "note": (
             "Tuple counts are estimates. Maintenance history "

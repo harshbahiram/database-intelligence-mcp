@@ -285,40 +285,9 @@ directly to the server.
 | `QUERY_DEFAULT_LIMIT` | `100` | Default query result row limit |
 | `QUERY_MAX_ROWS` | `1000` | Maximum query result rows |
 | `QUERY_MAX_LENGTH` | `10000` | Maximum SQL statement length |
-| `FIELD_MAX_BYTES` | `65536` | Maximum serialized field size in bytes |
-| `RESPONSE_MAX_BYTES` | `1048576` | Maximum response payload in bytes |
-| `MAX_IN_FLIGHT` | `5` | Concurrent database-backed requests per stdio session |
-| `REQUEST_TIMEOUT_SECONDS` | `30` | End-to-end deadline for a database-backed request |
-| `REQUESTS_PER_MINUTE` | `120` | Sliding-window limit for database-backed requests |
 
-Production requires `DB_SSLMODE=verify-full` and a readable, nonempty CA file. Grant
-schema USAGE and SELECT directly to a dedicated login. Each new pooled connection checks
-the effective role, memberships, ownership and write privileges. This policy rejects group
-membership, including NOINHERIT roles. Check schema CREATE and database CREATE and
-TEMPORARY privileges inherited from PUBLIC. Changing PUBLIC privileges affects other
-roles, so review existing grants with the database administrator first.
-
-For Compose, add the following service override and include it with `-f` when launching
-the server. Set `DB_HOST` to the hostname on the certificate.
-
-```yaml
-services:
-  mcp:
-    volumes:
-      - ./certs/root.crt:/run/certs/root.crt:ro
-    environment:
-      APP_ENV: production
-      DB_SSLMODE: verify-full
-      DB_SSLROOTCERT: /run/certs/root.crt
-      DB_HOST: postgres.example.internal
-```
-
-Oversized results return a byte-budget error. Reduce the selected columns, returned values
-or row limit and retry. Partitioned parents expose their own catalog statistics and sizes.
-Inspect individual partitions for physical storage and row estimates. User queries can use
-ordinary unqualified application table names. Qualify application tables whose names start
-with `pg_`. Catalog and user-defined type casts are restricted. The `explain_query`
-tool uses PL/pgSQL to check the plan size on PostgreSQL before transfer.
+In production, settings validation requires `DB_SSLMODE=verify-full`, a trusted root certificate, a
+non-empty database password, and a dedicated role other than `postgres`.
 
 ## Security
 
@@ -362,7 +331,7 @@ beyond a trusted network.
 
 ## Development
 
-Install the locked development environment with `uv sync --locked --extra dev` and activate it. With a local Docker
+Install development dependencies with `python -m pip install -e ".[dev]"`. With a local Docker
 engine running, use the same disposable PostgreSQL entry point as CI. It creates a unique Compose
 project, volume, credentials and loopback port, verifies the database identity and per-run marker,
 and removes the project's resources on exit. The test suite ignores application dotenv settings.
@@ -374,11 +343,8 @@ python scripts/run_tests.py --cov=database_mcp --cov-report=term-missing --cov-f
 Pass pytest paths or selectors to the same command for targeted integration tests. Pure unit tests
 can run directly with `python -m pytest -m "not integration"`.
 
-Run `python scripts/run_tests.py --smoke` to build a wheel, install it into a fresh environment,
-exercise production TLS and launch the container over stdio. Docker and uv are required.
-
 CI tests Python 3.12 and 3.13 with PostgreSQL 16 and enforces a 98% coverage threshold. See the
-[CI workflow](.github/workflows/ci.yml) and [review findings and verification](docs/remediation.md).
+[CI workflow](.github/workflows/ci.yml).
 
 To build and validate the Python package:
 

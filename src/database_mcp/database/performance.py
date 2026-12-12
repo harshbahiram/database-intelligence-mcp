@@ -1,4 +1,5 @@
 from psycopg import sql
+from psycopg_pool import ConnectionPool
 
 from database_mcp.analyzers.execution_plan import analyze_execution_plan
 from database_mcp.analyzers.foreign_keys import (
@@ -14,17 +15,15 @@ from database_mcp.analyzers.index_usage import (
     summarize_index_usage,
 )
 from database_mcp.config import Settings
-from database_mcp.contracts import DatabasePool, ExplainResult, Row, required_row
 from database_mcp.database.schema import get_relationships
-from database_mcp.security.schema import validate_schema_name
 from database_mcp.security.sql_validator import validate_sql
 
 
 def explain_query(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     settings: Settings,
     query: str,
-) -> ExplainResult:
+) -> dict:
     """Retrieve the estimated PostgreSQL query execution plan."""
 
     statement = validate_sql(
@@ -42,27 +41,9 @@ def explain_query(
         with conn.transaction():
             conn.execute("SET TRANSACTION READ ONLY")
 
-            # EXPLAIN cannot be used as a subquery. Limit its single JSON value on the
-            # server before transferring it through a transaction-local setting.
-            body = sql.SQL("""
-                DECLARE doc json;
-                BEGIN
-                    EXECUTE {} INTO doc;
-                    IF octet_length(doc::text) > {} THEN
-                        RAISE EXCEPTION 'Plan exceeds byte budget' USING ERRCODE = '54000';
-                    END IF;
-                    PERFORM set_config('database_mcp.plan', doc::text, true);
-                END
-            """).format(
-                sql.Literal(explain_statement.as_string(conn)),
-                sql.Literal(settings.response_max_bytes),
-            )
-            conn.execute(sql.SQL("DO {}").format(sql.Literal(body.as_string(conn))))
-            result = required_row(
-                conn.execute("SELECT current_setting('database_mcp.plan')::json AS plan")
-            )
+            result = conn.execute(explain_statement).fetchone()
 
-    plan = result["plan"][0]["Plan"]
+    plan = result["QUERY PLAN"][0]["Plan"]
 
     return {
         "query": normalized_query,
@@ -77,13 +58,12 @@ def explain_query(
 
 
 def analyze_indexes(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     schema: str = "public",
     table: str | None = None,
-) -> list[Row]:
+) -> list[dict]:
     """Retrieve index metadata and usage statistics."""
 
-    validate_schema_name(schema)
     query = """
         SELECT
             ns.nspname AS schema,
@@ -164,10 +144,10 @@ def analyze_indexes(
 
 
 def get_index_usage_summary(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     schema: str = "public",
     table: str | None = None,
-) -> Row:
+) -> dict:
     """Summarize index usage for accessible tables."""
 
     indexes = analyze_indexes(pool, schema, table)
@@ -195,9 +175,9 @@ def get_index_usage_summary(
 
 
 def detect_missing_foreign_key_indexes(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     schema: str = "public",
-) -> Row:
+) -> dict:
     """Detect foreign keys without suitable supporting indexes."""
 
     relationships = get_relationships(pool, schema)
@@ -218,15 +198,12 @@ def detect_missing_foreign_key_indexes(
 
 
 def recommend_indexes(
-    pool: DatabasePool,
+    pool: ConnectionPool,
     schema: str = "public",
-    *,
-    relationships: list[dict] | None = None,
-) -> Row:
+) -> dict:
     """Generate database index optimization recommendations."""
 
-    if relationships is None:
-        relationships = get_relationships(pool, schema)
+    relationships = get_relationships(pool, schema)
     indexes = analyze_indexes(pool, schema)
 
     missing_findings = find_missing_foreign_key_indexes(

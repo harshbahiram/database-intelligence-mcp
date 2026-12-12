@@ -1,6 +1,5 @@
 from mcp.server.fastmcp import Context, FastMCP
 
-from database_mcp.contracts import Row
 from database_mcp.database.connections import (
     get_active_connections as db_get_active_connections,
 )
@@ -16,15 +15,15 @@ from database_mcp.database.maintenance import (
 from database_mcp.database.storage import (
     get_database_size as db_get_database_size,
 )
-from database_mcp.security.runtime import database_tool
+from database_mcp.security.errors import handle_tool_errors
 
 
 def register_health_tools(mcp: FastMCP) -> None:
     """Register database operational monitoring tools."""
 
     @mcp.tool()
-    @database_tool
-    def get_database_health(ctx: Context) -> Row:
+    @handle_tool_errors
+    def get_database_health(ctx: Context) -> dict:
         """Analyze database health and operational indicators."""
 
         app = ctx.request_context.lifespan_context
@@ -32,12 +31,12 @@ def register_health_tools(mcp: FastMCP) -> None:
         return db_get_database_health(app.pool)
 
     @mcp.tool()
-    @database_tool
+    @handle_tool_errors
     def get_database_size(
         ctx: Context,
         schema: str | None = None,
         limit: int | None = None,
-    ) -> Row:
+    ) -> dict:
         """Analyze database, schema, table and index storage."""
 
         app = ctx.request_context.lifespan_context
@@ -50,7 +49,7 @@ def register_health_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
-    @database_tool
+    @handle_tool_errors
     def get_active_connections(
         ctx: Context,
         state: str | None = None,
@@ -58,7 +57,7 @@ def register_health_tools(mcp: FastMCP) -> None:
         long_query_seconds: int = 60,
         long_transaction_seconds: int = 300,
         idle_transaction_seconds: int = 60,
-    ) -> Row:
+    ) -> dict:
         """Monitor database sessions and connection health."""
 
         app = ctx.request_context.lifespan_context
@@ -74,13 +73,13 @@ def register_health_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
-    @database_tool
+    @handle_tool_errors
     def analyze_table_maintenance(
         ctx: Context,
         schema: str = "public",
         table: str | None = None,
         limit: int | None = None,
-    ) -> Row:
+    ) -> dict:
         """Analyze table maintenance and autovacuum statistics."""
 
         app = ctx.request_context.lifespan_context
@@ -94,13 +93,13 @@ def register_health_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
-    @database_tool
+    @handle_tool_errors
     def get_database_locks(
         ctx: Context,
         waiting_only: bool = False,
         limit: int | None = None,
         long_wait_seconds: int = 30,
-    ) -> Row:
+    ) -> dict:
         """Monitor database locks and blocking transactions."""
 
         app = ctx.request_context.lifespan_context

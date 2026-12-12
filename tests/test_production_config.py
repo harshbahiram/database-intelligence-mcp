@@ -92,13 +92,11 @@ def test_production_requires_root_certificate(config_values):
         Settings(_env_file=None, **config_values)
 
 
-def test_valid_production_configuration(config_values, tmp_path):
-    certificate = tmp_path / "ca.pem"
-    certificate.write_text("test certificate")
+def test_valid_production_configuration(config_values):
     config_values.update(
         app_env="production",
         db_sslmode="verify-full",
-        db_sslrootcert=str(certificate),
+        db_sslrootcert="/certs/ca.pem",
     )
 
     settings = Settings(_env_file=None, **config_values)
@@ -170,13 +168,11 @@ def test_connection_pool_configuration(config_values):
         pool.close()
 
 
-def test_connection_pool_ssl_certificate(config_values, tmp_path):
-    certificate = tmp_path / "ca.pem"
-    certificate.write_text("test certificate")
+def test_connection_pool_ssl_certificate(config_values):
     config_values.update(
         app_env="production",
         db_sslmode="verify-full",
-        db_sslrootcert=str(certificate),
+        db_sslrootcert="/certs/ca.pem",
     )
 
     settings = Settings(_env_file=None, **config_values)
@@ -186,7 +182,7 @@ def test_connection_pool_ssl_certificate(config_values, tmp_path):
         connection = conninfo_to_dict(pool.conninfo)
 
         assert connection["sslmode"] == "verify-full"
-        assert connection["sslrootcert"] == str(certificate)
+        assert connection["sslrootcert"] == "/certs/ca.pem"
 
     finally:
         pool.close()

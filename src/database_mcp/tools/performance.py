@@ -1,17 +1,16 @@
 from mcp.server.fastmcp import Context, FastMCP
 
-from database_mcp.contracts import ExplainResult, Row
 from database_mcp.database import performance as db_performance
-from database_mcp.security.runtime import database_tool
+from database_mcp.security.errors import handle_tool_errors
 
 
 def register_performance_tools(mcp: FastMCP) -> None:
     @mcp.tool()
-    @database_tool
+    @handle_tool_errors
     def explain_query(
         ctx: Context,
         query: str,
-    ) -> ExplainResult:
+    ) -> dict:
         """Retrieve an estimated PostgreSQL query execution plan."""
 
         app = ctx.request_context.lifespan_context
@@ -23,12 +22,12 @@ def register_performance_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
-    @database_tool
+    @handle_tool_errors
     def analyze_indexes(
         ctx: Context,
         schema: str = "public",
         table: str | None = None,
-    ) -> list[Row]:
+    ) -> list[dict]:
         """Retrieve index definitions, properties and storage sizes."""
 
         app = ctx.request_context.lifespan_context
@@ -40,12 +39,12 @@ def register_performance_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
-    @database_tool
+    @handle_tool_errors
     def get_index_usage_summary(
         ctx: Context,
         schema: str = "public",
         table: str | None = None,
-    ) -> Row:
+    ) -> dict:
         """Summarize index usage and potentially unused indexes."""
 
         app = ctx.request_context.lifespan_context
@@ -57,11 +56,11 @@ def register_performance_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
-    @database_tool
+    @handle_tool_errors
     def detect_missing_foreign_key_indexes(
         ctx: Context,
         schema: str = "public",
-    ) -> Row:
+    ) -> dict:
         """Identify foreign keys without suitable supporting indexes."""
 
         app = ctx.request_context.lifespan_context
@@ -72,11 +71,11 @@ def register_performance_tools(mcp: FastMCP) -> None:
         )
 
     @mcp.tool()
-    @database_tool
+    @handle_tool_errors
     def recommend_indexes(
         ctx: Context,
         schema: str = "public",
-    ) -> Row:
+    ) -> dict:
         """Recommend index improvements without modifying the database."""
 
         app = ctx.request_context.lifespan_context
