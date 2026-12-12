@@ -1,12 +1,13 @@
-from psycopg_pool import ConnectionPool
+from database_mcp.contracts import DatabasePool, Row, TableDescription
+from database_mcp.security.schema import validate_schema_name
 
 
-def list_schemas(pool: ConnectionPool) -> list[dict]:
+def list_schemas(pool: DatabasePool) -> list[Row]:
     query = """
         SELECT schema_name
         FROM information_schema.schemata
         WHERE schema_name NOT IN ('information_schema', 'pg_catalog')
-          AND schema_name NOT LIKE 'pg_%'
+          AND LEFT(schema_name, 3) <> 'pg_'
         ORDER BY schema_name
     """
 
@@ -15,9 +16,10 @@ def list_schemas(pool: ConnectionPool) -> list[dict]:
 
 
 def list_tables(
-    pool: ConnectionPool,
+    pool: DatabasePool,
     schema: str = "public",
-) -> list[dict]:
+) -> list[Row]:
+    validate_schema_name(schema)
     query = """
         SELECT table_name, table_type
         FROM information_schema.tables
@@ -30,10 +32,11 @@ def list_tables(
 
 
 def describe_table(
-    pool: ConnectionPool,
+    pool: DatabasePool,
     table: str,
     schema: str = "public",
-) -> dict:
+) -> TableDescription:
+    validate_schema_name(schema)
     columns_query = """
         SELECT
             column_name,
@@ -67,6 +70,13 @@ def describe_table(
         JOIN pg_namespace AS n ON n.oid = t.relnamespace
         WHERE n.nspname = %s
           AND t.relname = %s
+          AND has_schema_privilege(n.oid, 'USAGE')
+          AND has_table_privilege(t.oid, 'SELECT')
+          AND (c.contype <> 'f' OR EXISTS (
+              SELECT 1 FROM pg_class target WHERE target.oid = c.confrelid
+                AND has_schema_privilege(target.relnamespace, 'USAGE')
+                AND has_table_privilege(target.oid, 'SELECT')
+          ))
           AND c.contype IN ('p', 'f', 'u', 'c', 'x')
         ORDER BY constraint_type, constraint_name
     """
@@ -88,11 +98,17 @@ def describe_table(
 
 
 def get_relationships(
-    pool: ConnectionPool,
+    pool: DatabasePool,
     schema: str = "public",
-) -> list[dict]:
+) -> list[Row]:
+    return relationship_page(pool, schema, None)[0]
+
+
+def relationship_page(pool: DatabasePool, schema: str, limit: int | None) -> tuple[list[Row], int]:
+    validate_schema_name(schema)
     query = """
         SELECT
+            COUNT(*) OVER () AS total_relationships,
             c.conname AS constraint_name,
             sn.nspname AS source_schema,
             st.relname AS source_table,
@@ -126,18 +142,23 @@ def get_relationships(
         GROUP BY
             c.oid, c.conname, sn.nspname,
             st.relname, tn.nspname, tt.relname
-        ORDER BY source_table, constraint_name
+        ORDER BY source_table, constraint_name LIMIT %s
     """
 
     with pool.connection() as conn:
-        return conn.execute(query, (schema,)).fetchall()
+        rows = conn.execute(query, (schema, limit)).fetchall()
+    total = rows[0]["total_relationships"] if rows else 0
+    for row in rows:
+        del row["total_relationships"]
+    return rows, total
 
 
 def get_table_statistics(
-    pool: ConnectionPool,
+    pool: DatabasePool,
     table: str,
     schema: str = "public",
-) -> dict:
+) -> Row:
+    validate_schema_name(schema)
     query = """
         SELECT
             n.nspname AS schema,
@@ -161,7 +182,7 @@ def get_table_statistics(
         LEFT JOIN pg_stat_user_tables AS s ON s.relid = c.oid
         WHERE n.nspname = %s
           AND c.relname = %s
-          AND c.relkind = 'r'
+          AND c.relkind IN ('r', 'p')
           AND has_schema_privilege(n.oid, 'USAGE')
           AND has_table_privilege(c.oid, 'SELECT')
     """

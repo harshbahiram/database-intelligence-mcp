@@ -1,3 +1,6 @@
+from database_mcp.contracts import Row
+
+
 def calculate_ratio(
     numerator: int,
     denominator: int,
@@ -10,7 +13,7 @@ def calculate_ratio(
     return round(numerator / denominator * 100, 2)
 
 
-def analyze_database_health(metrics: dict) -> dict:
+def analyze_database_health(metrics: dict) -> Row:
     """Evaluate database operational health indicators."""
 
     findings = []

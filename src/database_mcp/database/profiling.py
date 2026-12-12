@@ -1,10 +1,11 @@
 from psycopg import sql
-from psycopg_pool import ConnectionPool
 
 from database_mcp.config import Settings
+from database_mcp.contracts import DatabasePool, Row, required_row
+from database_mcp.database.budget import bounded_rows
+from database_mcp.database.columns import accessible_columns, select_columns
 from database_mcp.database.data_quality import (
     calculate_percentage,
-    validate_columns,
 )
 from database_mcp.database.query import resolve_limit
 
@@ -54,48 +55,6 @@ def classify_column_type(type_name: str) -> str:
         return "boolean"
 
     return "other"
-
-
-def get_column_type(
-    conn,
-    schema: str,
-    table: str,
-    column: str,
-) -> str:
-    """Retrieve the PostgreSQL column type."""
-
-    query = """
-        SELECT
-            CASE
-                WHEN tn.nspname = 'pg_catalog'
-                THEN t.typname::text
-                ELSE tn.nspname || '.' || t.typname
-            END AS type_name
-        FROM pg_catalog.pg_attribute a
-        JOIN pg_catalog.pg_class c
-            ON c.oid = a.attrelid
-        JOIN pg_catalog.pg_namespace n
-            ON n.oid = c.relnamespace
-        JOIN pg_catalog.pg_type t
-            ON t.oid = a.atttypid
-        JOIN pg_catalog.pg_namespace tn
-            ON tn.oid = t.typnamespace
-        WHERE n.nspname = %s
-          AND c.relname = %s
-          AND a.attname = %s
-          AND a.attnum > 0
-          AND NOT a.attisdropped
-    """
-
-    result = conn.execute(
-        query,
-        (schema, table, column),
-    ).fetchone()
-
-    if result is None:
-        raise ValueError("Column not found.")
-
-    return result["type_name"]
 
 
 def build_profile_expressions(
@@ -153,14 +112,14 @@ def build_profile_expressions(
 
 
 def profile_column(
-    pool: ConnectionPool,
+    pool: DatabasePool,
     settings: Settings,
     table: str,
     column: str,
     schema: str = "public",
     top_values_limit: int = 10,
     include_top_values: bool = False,
-) -> dict:
+) -> Row:
     """Generate statistical and distribution metrics for a column."""
 
     limit = resolve_limit(settings, top_values_limit)
@@ -169,19 +128,9 @@ def profile_column(
         with conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
 
-            validate_columns(
-                conn,
-                schema,
-                table,
-                [column],
-            )
-
-            type_name = get_column_type(
-                conn,
-                schema,
-                table,
-                column,
-            )
+            metadata = accessible_columns(conn, schema, table)
+            select_columns(metadata, [column])
+            type_name = next(row["type_name"] for row in metadata if row["column_name"] == column)
 
             identifier = sql.Identifier(column)
             relation = sql.Identifier(schema, table)
@@ -196,9 +145,9 @@ def profile_column(
                 relation,
             )
 
-            statistics = conn.execute(query).fetchone()
+            statistics = required_row(conn.execute(query))
 
-            top_values = []
+            top_values: list[Row] = []
 
             if include_top_values and type_name in COMPARABLE_TYPES:
                 distribution_query = sql.SQL("""
@@ -217,10 +166,7 @@ def profile_column(
                     identifier,
                 )
 
-                top_values = conn.execute(
-                    distribution_query,
-                    (limit,),
-                ).fetchall()
+                _, top_values, _ = bounded_rows(conn, settings, distribution_query, (limit,))
 
     total_rows = statistics.pop("total_rows")
     non_null_count = statistics.pop("non_null_count")

@@ -206,7 +206,10 @@ async def test_audit_scope_through_protocol(client, tool):
                     **args,
                 },
             )
-            assert get_result_data(result)["status"] == status
+            if tool == "generate_audit_report":
+                assert result.isError
+            else:
+                assert get_result_data(result)["status"] == status
         valid = await session.call_tool(tool, {"schema": "public", **args})
         assert get_result_data(valid)["status"] == "completed"
 

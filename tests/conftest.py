@@ -1,6 +1,5 @@
 import os
 from collections.abc import Iterator
-from functools import partial
 
 import pytest
 from psycopg import connect
@@ -8,7 +7,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from database_mcp.config import Settings
-from database_mcp.database.connection import create_pool
+from database_mcp.database.connection import RequestPool, create_pool
 from tests.db_target import FixtureTarget
 
 
@@ -17,6 +16,18 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if "fixture_target" in item.fixturenames:
             item.add_marker(pytest.mark.integration)
+
+
+def guarded_pool(guard):
+    def factory(*args, configure=None, **kwargs):
+        def configure_connection(conn):
+            guard(conn)
+            if configure:
+                configure(conn)
+
+        return RequestPool(*args, configure=configure_connection, **kwargs)
+
+    return factory
 
 
 def refuse_connection(conn):
@@ -43,8 +54,8 @@ def isolated_settings():
         }.items():
             patch.setenv(key, value)
         patch.setattr(
-            "database_mcp.database.connection.ConnectionPool",
-            partial(ConnectionPool, configure=refuse_connection),
+            "database_mcp.database.connection.RequestPool",
+            guarded_pool(refuse_connection),
         )
         yield production
 
@@ -76,8 +87,8 @@ def fixture_target(isolated_settings):
         }.items():
             patch.setenv(key, value)
         patch.setattr(
-            "database_mcp.database.connection.ConnectionPool",
-            partial(ConnectionPool, configure=target.verify),
+            "database_mcp.database.connection.RequestPool",
+            guarded_pool(target.verify),
         )
         yield target
 

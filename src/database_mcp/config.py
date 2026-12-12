@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
@@ -32,7 +33,7 @@ class Settings(BaseSettings):
     db_sslrootcert: str | None = None
 
     db_pool_min_size: int = Field(default=1, ge=1)
-    db_pool_max_size: int = Field(default=5, ge=1)
+    db_pool_max_size: int = Field(default=5, ge=1, le=64)
 
     db_connect_timeout: int = Field(default=5, ge=1)
     db_statement_timeout: int = Field(default=10000, ge=1)
@@ -41,7 +42,12 @@ class Settings(BaseSettings):
 
     query_default_limit: int = Field(default=100, ge=1, le=1000)
     query_max_rows: int = Field(default=1000, ge=1, le=10000)
-    query_max_length: int = Field(default=10000, ge=1)
+    query_max_length: int = Field(default=10000, ge=1, le=100000)
+    field_max_bytes: int = Field(default=65536, ge=1, le=1048576)
+    response_max_bytes: int = Field(default=1048576, ge=256, le=16777216)
+    request_timeout_seconds: int = Field(default=30, ge=1, le=300)
+    requests_per_minute: int = Field(default=120, ge=1, le=10000)
+    max_in_flight: int = Field(default=5, ge=1, le=64)
 
     @model_validator(mode="after")
     def validate_limits(self) -> "Settings":
@@ -71,3 +77,13 @@ class Settings(BaseSettings):
 
         if not self.db_sslrootcert:
             raise ValueError("Production requires a trusted SSL root certificate")
+
+        try:
+            path = Path(self.db_sslrootcert)
+            if not path.is_file():
+                raise ValueError("Production requires a readable SSL root certificate file")
+            with path.open("rb") as certificate:
+                if not certificate.read(1):
+                    raise ValueError("Production requires a nonempty SSL root certificate")
+        except OSError:
+            raise ValueError("Production requires a readable SSL root certificate") from None

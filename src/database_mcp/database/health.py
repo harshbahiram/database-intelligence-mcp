@@ -1,22 +1,23 @@
-from psycopg_pool import ConnectionPool
-
 from database_mcp.analyzers.health import analyze_database_health
+from database_mcp.contracts import DatabasePool, Row, required_row
 
 
-def check_connection(pool: ConnectionPool) -> dict:
+def check_connection(pool: DatabasePool) -> Row:
     with pool.connection() as conn:
-        result = conn.execute("""
+        result = required_row(
+            conn.execute("""
             SELECT
                 current_database() AS database,
                 current_user AS username,
                 current_setting('transaction_read_only') AS read_only,
                 current_setting('server_version') AS version
-        """).fetchone()
+        """)
+        )
 
     return {"status": "connected", "message": "Database connection is healthy.", **result}
 
 
-def get_database_health(pool: ConnectionPool) -> dict:
+def get_database_health(pool: DatabasePool) -> Row:
     """Retrieve PostgreSQL operational health metrics."""
 
     query = """
@@ -65,10 +66,7 @@ def get_database_health(pool: ConnectionPool) -> dict:
     with pool.connection() as conn:
         with conn.transaction():
             conn.execute("SET TRANSACTION READ ONLY")
-            metrics = conn.execute(query).fetchone()
-
-    if metrics is None:
-        raise RuntimeError("Database health statistics are unavailable.")
+            metrics = required_row(conn.execute(query))
 
     return {
         "database": metrics["database"],

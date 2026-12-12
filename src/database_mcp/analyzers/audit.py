@@ -1,14 +1,16 @@
 from collections import Counter
 
+from database_mcp.contracts import Row
+
 
 def summarize_audit(
     sections: dict,
     errors: list[dict],
-) -> dict:
+) -> Row:
     """Summarize audit execution and reported findings."""
 
-    findings = Counter()
-    section_statuses = Counter()
+    findings: Counter[str] = Counter()
+    section_statuses: Counter[str] = Counter()
 
     for name, section in sections.items():
         section_statuses[section["status"]] += 1

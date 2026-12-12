@@ -1,3 +1,5 @@
+from database_mcp.contracts import Row
+
 SEVERITY_ORDER = {
     "critical": 0,
     "high": 1,
@@ -21,7 +23,7 @@ def classify_severity(percentage: float) -> str:
     return "low"
 
 
-def generate_quality_findings(report: dict) -> list[dict]:
+def generate_quality_findings(report: dict) -> list[Row]:
     """Convert quality metrics into actionable findings."""
 
     findings = []
@@ -117,7 +119,7 @@ def generate_quality_findings(report: dict) -> list[dict]:
     )
 
 
-def summarize_findings(findings: list[dict]) -> dict:
+def summarize_findings(findings: list[dict]) -> Row:
     """Summarize findings by severity."""
 
     summary = {severity: 0 for severity in SEVERITY_ORDER}

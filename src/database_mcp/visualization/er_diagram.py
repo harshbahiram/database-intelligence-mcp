@@ -68,7 +68,7 @@ def generate_mermaid_er(
 
     lines = ["erDiagram"]
 
-    used_entities = set()
+    used_entities: set[str] = set()
     entity_ids = {}
     entity_map = {}
 
@@ -92,7 +92,7 @@ def generate_mermaid_er(
 
         lines.append(f"    {entity_id} {{")
 
-        used_columns = set()
+        used_columns: set[str] = set()
 
         for column in entity["columns"]:
             name = unique_identifier(

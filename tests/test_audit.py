@@ -147,17 +147,19 @@ def test_empty_audit_scope(pool, sections, expected):
     assert result["summary"]["not_evaluated_sections"] == len(sections) - ("health" in sections)
 
 
-@pytest.mark.parametrize("schema,expected", [("public", "partial"), ("quality_test", "failed")])
-def test_quality_failures_propagated(pool, schema, expected):
-    result = audit(
-        pool,
-        schema=schema,
-        sections=["data_quality"],
-        unique_columns_by_table={"customers": ["unknown_column"]},
+@pytest.mark.parametrize("schema", ["public", "quality_test"])
+def test_invalid_quality_configuration_fails_before_sections(pool, schema, monkeypatch):
+    monkeypatch.setattr(
+        "database_mcp.database.audit.get_database_health",
+        lambda _: pytest.fail("section ran before validation"),
     )
-    section = result["sections"]["data_quality"]
-    assert result["status"] == section["status"] == expected
-    assert section["result"]["summary"]["failed_tables"] == 1
+    with pytest.raises(ValueError, match="invalid or inaccessible"):
+        audit(
+            pool,
+            schema=schema,
+            sections=["health", "data_quality"],
+            unique_columns_by_table={"customers": ["unknown_column"]},
+        )
 
 
 def test_connections_section(pool):

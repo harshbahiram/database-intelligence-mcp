@@ -1,3 +1,6 @@
+from database_mcp.contracts import Row
+
+
 def covers_foreign_key(
     index: dict,
     columns: list[str],
@@ -29,10 +32,10 @@ def covers_foreign_key(
 def find_missing_foreign_key_indexes(
     relationships: list[dict],
     indexes: list[dict],
-) -> list[dict]:
+) -> list[Row]:
     """Identify foreign keys without suitable supporting indexes."""
 
-    indexes_by_table = {}
+    indexes_by_table: dict[tuple[str, str], list[dict]] = {}
 
     for index in indexes:
         key = (index["schema"], index["table"])

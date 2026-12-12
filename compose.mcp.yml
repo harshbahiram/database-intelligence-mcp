@@ -4,10 +4,10 @@ services:
       context: .
       dockerfile: Dockerfile
 
-    image: database-intelligence-mcp:local
+    image: ${MCP_IMAGE:-database-intelligence-mcp:local}
 
     environment:
-      DB_HOST: database-mcp-postgres
+      DB_HOST: ${MCP_DB_HOST:-database-mcp-postgres}
       DB_PORT: "5432"
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
@@ -24,6 +24,12 @@ services:
       DB_SSLROOTCERT: ${DB_SSLROOTCERT:-}
       DB_LOCK_TIMEOUT: ${DB_LOCK_TIMEOUT:-3000}
       DB_IDLE_TRANSACTION_TIMEOUT: ${DB_IDLE_TRANSACTION_TIMEOUT:-30000} 
+
+      FIELD_MAX_BYTES: ${FIELD_MAX_BYTES:-65536}
+      RESPONSE_MAX_BYTES: ${RESPONSE_MAX_BYTES:-1048576}
+      REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-30}
+      MAX_IN_FLIGHT: ${MAX_IN_FLIGHT:-5}
+      REQUESTS_PER_MINUTE: ${REQUESTS_PER_MINUTE:-120}
 
     stdin_open: true
     tty: false

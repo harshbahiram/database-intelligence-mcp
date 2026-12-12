@@ -1,3 +1,6 @@
+from database_mcp.contracts import Row
+
+
 def format_bytes(size: int) -> str:
     """Convert bytes into a human-readable binary size."""
 
@@ -27,7 +30,7 @@ def storage_percentage(
     return round(size / total * 100, 2)
 
 
-def summarize_storage(tables: list[dict]) -> dict:
+def summarize_storage(tables: list[dict]) -> Row:
     """Aggregate physical table and index storage."""
 
     table_bytes = sum(table["table_size_bytes"] for table in tables)
@@ -39,7 +42,7 @@ def summarize_storage(tables: list[dict]) -> dict:
     total_bytes = sum(table["total_size_bytes"] for table in tables)
 
     return {
-        "table_count": len(tables),
+        "table_count": sum(table.get("table_count", 1) for table in tables),
         "table_size_bytes": table_bytes,
         "index_size_bytes": index_bytes,
         "toast_size_bytes": toast_bytes,
@@ -57,10 +60,10 @@ def summarize_storage(tables: list[dict]) -> dict:
 
 def summarize_schema_storage(
     tables: list[dict],
-) -> list[dict]:
+) -> list[Row]:
     """Group physical storage by schema."""
 
-    grouped = {}
+    grouped: dict[str, list[dict]] = {}
 
     for table in tables:
         grouped.setdefault(
@@ -85,12 +88,13 @@ def summarize_schema_storage(
     )
 
 
-def analyze_storage(tables: list[dict]) -> list[dict]:
+def analyze_storage(tables: list[dict], total_bytes: int | None = None) -> list[Row]:
     """Identify storage patterns requiring investigation."""
 
     findings = []
 
-    total_bytes = sum(table["total_size_bytes"] for table in tables)
+    if total_bytes is None:
+        total_bytes = sum(table["total_size_bytes"] for table in tables)
 
     for table in tables:
         table_bytes = table["table_size_bytes"]

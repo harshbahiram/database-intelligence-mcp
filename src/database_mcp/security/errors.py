@@ -8,6 +8,13 @@ from psycopg_pool import PoolTimeout
 logger = logging.getLogger(__name__)
 
 
+class ResponseBudgetExceeded(ValueError):
+    message = "Result exceeds the configured byte budget. Request fewer or smaller values."
+
+    def __init__(self):
+        super().__init__(self.message)
+
+
 class DuplicateResultLabels(ValueError):
     message = "Duplicate result column names. Use unique aliases for each output column."
 
@@ -46,8 +53,17 @@ def get_safe_error_message(error: Exception) -> str:
     if isinstance(error, (PoolTimeout, errors.ConnectionException)):
         return "Database connection is temporarily unavailable."
 
+    if isinstance(error, errors.ProgramLimitExceeded):
+        return ResponseBudgetExceeded.message
+
     if isinstance(error, Error):
         return "Database operation failed."
+
+    if isinstance(error, TimeoutError):
+        return "Request exceeded its execution deadline."
+
+    if isinstance(error, ResponseBudgetExceeded):
+        return ResponseBudgetExceeded.message
 
     if isinstance(error, DuplicateResultLabels):
         return DuplicateResultLabels.message

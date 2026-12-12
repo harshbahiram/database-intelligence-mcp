@@ -1,7 +1,12 @@
+from collections import Counter
+from collections.abc import Iterable
+from heapq import nsmallest
+
 from database_mcp.analyzers.health import calculate_ratio
+from database_mcp.contracts import Row
 
 
-def analyze_table_maintenance(table: dict) -> dict:
+def analyze_table_maintenance(table: dict) -> Row:
     """Evaluate estimated table maintenance requirements."""
 
     live = table["live_tuples"]
@@ -79,7 +84,40 @@ def analyze_table_maintenance(table: dict) -> dict:
     }
 
 
-def summarize_maintenance(tables: list[dict]) -> dict:
+def maintenance_page(rows: Iterable[Row], limit: int) -> tuple[list[Row], Row]:
+    counts: Counter[str] = Counter()
+    totals: Counter[str] = Counter()
+    order = {"warning": 0, "review": 1, "healthy": 2}
+
+    def observations():
+        for row in rows:
+            metrics = analyze_table_maintenance(row)
+            counts[metrics["status"]] += 1
+            totals["live"] += row["live_tuples"]
+            totals["dead"] += row["dead_tuples"]
+            totals["findings"] += metrics["finding_count"]
+            yield {**row, "maintenance": metrics}
+
+    tables = nsmallest(
+        limit,
+        observations(),
+        key=lambda row: (order[row["maintenance"]["status"]], -row["dead_tuples"], row["table"]),
+    )
+    return tables, {
+        "total_tables": counts.total(),
+        "healthy_tables": counts["healthy"],
+        "warning_tables": counts["warning"],
+        "review_tables": counts["review"],
+        "total_live_tuples": totals["live"],
+        "total_dead_tuples": totals["dead"],
+        "overall_dead_tuple_percentage": calculate_ratio(
+            totals["dead"], totals["dead"] + totals["live"]
+        ),
+        "total_findings": totals["findings"],
+    }
+
+
+def summarize_maintenance(tables: list[dict]) -> Row:
     """Aggregate table maintenance indicators."""
 
     live = sum(table["live_tuples"] for table in tables)

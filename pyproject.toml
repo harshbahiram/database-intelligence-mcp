@@ -38,14 +38,15 @@ classifiers = [
 ]
 
 dependencies = [
-    "mcp[cli]>=1.12,<2",
+    "mcp[cli]>=1.30,<2",
     "psycopg[binary,pool]>=3.2,<4",
     "pydantic-settings>=2.7,<3",
-    "sqlglot>=26,<30"
+    "sqlglot>=29.0.1,<30"
 ]
 
 [project.optional-dependencies]
 dev = [
+    "mypy>=1.17,<3",
     "pytest>=8",
     "pytest-asyncio>=0.24",
     "ruff>=0.11",
@@ -56,10 +57,13 @@ dev = [
 Homepage = "https://github.com/harshbahiram/database-intelligence-mcp"
 Repository = "https://github.com/harshbahiram/database-intelligence-mcp"
 Issues = "https://github.com/harshbahiram/database-intelligence-mcp/issues"
-Documentation = "https://github.com/harshbahiram/database-intelligence-mcp/tree/main/docs"
+Documentation = "https://github.com/harshbahiram/database-intelligence-mcp#readme"
 
 [project.scripts]
 database-mcp = "database_mcp.server:main"
+
+[tool.setuptools.data-files]
+"share/database-intelligence-mcp" = ["SECURITY.md"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -67,6 +71,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = ["integration: requires the provisioned disposable PostgreSQL fixture"]
 
 [tool.ruff]
@@ -92,3 +97,10 @@ directory = "htmlcov"
 
 [tool.coverage.xml]
 output = "coverage.xml"
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]
+python_version = "3.12"
+files = ["src/database_mcp"]
+check_untyped_defs = true
+warn_unused_ignores = true

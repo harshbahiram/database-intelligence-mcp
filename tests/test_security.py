@@ -166,7 +166,7 @@ def test_preview_system_schema(
 ) -> None:
     with pytest.raises(
         ValueError,
-        match="System schema previews are not allowed",
+        match="System schemas are not allowed",
     ):
         preview_table(
             pool,

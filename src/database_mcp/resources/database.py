@@ -1,9 +1,5 @@
-import json
-
 from mcp.server.fastmcp import FastMCP
 
-from database_mcp.config import Settings
-from database_mcp.database.connection import create_pool
 from database_mcp.database.overview import get_database_overview
 
 
@@ -19,11 +15,6 @@ def register_database_resources(mcp: FastMCP) -> None:
         ),
         mime_type="application/json",
     )
-    def database_overview() -> str:
-        settings = Settings()
-
-        with create_pool(settings) as pool:
-            pool.wait(timeout=settings.db_connect_timeout)
-            result = get_database_overview(pool)
-
-        return json.dumps(result)
+    async def database_overview() -> str:
+        app = mcp.get_context().request_context.lifespan_context
+        return await app.gate.run(lambda: get_database_overview(app.pool), resource=True)

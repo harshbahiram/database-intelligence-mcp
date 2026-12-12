@@ -1,6 +1,6 @@
-from psycopg_pool import ConnectionPool
-
+from database_mcp.contracts import DatabasePool, Row
 from database_mcp.database.schema import get_relationships
+from database_mcp.security.schema import validate_schema_name
 from database_mcp.visualization.er_diagram import (
     generate_mermaid_er,
     infer_cardinality,
@@ -10,19 +10,20 @@ MAX_DIAGRAM_TABLES = 50
 
 
 def generate_er_diagram(
-    pool: ConnectionPool,
+    pool: DatabasePool,
     schema: str = "public",
     tables: list[str] | None = None,
     include_columns: bool = True,
     max_tables: int = 20,
-) -> dict:
+    *,
+    relationships: list[dict] | None = None,
+) -> Row:
     """Generate an ER diagram from accessible database metadata."""
 
     if not 1 <= max_tables <= MAX_DIAGRAM_TABLES:
         raise ValueError(f"max_tables must be between 1 and {MAX_DIAGRAM_TABLES}.")
 
-    if schema.lower() == "information_schema" or schema.lower().startswith("pg_"):
-        raise ValueError("System schemas are not allowed.")
+    validate_schema_name(schema)
 
     if tables is not None:
         if not tables:
@@ -139,8 +140,8 @@ def generate_er_diagram(
                 (table_oids,),
             ).fetchall()
 
-    columns_by_table = {}
-    keys_by_table = {}
+    columns_by_table: dict[int, list[dict]] = {}
+    keys_by_table: dict[int, list[dict]] = {}
 
     for column in columns:
         columns_by_table.setdefault(
@@ -207,9 +208,12 @@ def generate_er_diagram(
 
     entity_map = {(entity["schema"], entity["table"]): entity for entity in entities}
 
+    catalog_relationships = (
+        get_relationships(pool, schema) if relationships is None else relationships
+    )
     relationships = []
 
-    for relationship in get_relationships(pool, schema):
+    for relationship in catalog_relationships:
         source = (
             relationship["source_schema"],
             relationship["source_table"],

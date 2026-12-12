@@ -1,12 +1,15 @@
 import logging
 from datetime import UTC, datetime
+from functools import cache, partial
 from time import perf_counter
 
 from psycopg import Error
-from psycopg_pool import ConnectionPool, PoolTimeout
+from psycopg_pool import PoolTimeout
 
 from database_mcp.analyzers.audit import summarize_audit
 from database_mcp.config import Settings
+from database_mcp.contracts import AuditResult, DatabasePool, Row
+from database_mcp.database.columns import validate_columns
 from database_mcp.database.connections import get_active_connections
 from database_mcp.database.diagram import generate_er_diagram
 from database_mcp.database.health import get_database_health
@@ -63,14 +66,16 @@ def validate_sections(
 
 
 def collect_schema(
-    pool: ConnectionPool,
+    pool: DatabasePool,
     schema: str,
     limit: int,
-) -> dict:
+    relationships: list[dict] | None = None,
+) -> Row:
     """Collect bounded schema metadata."""
 
     tables = list_tables(pool, schema)
-    relationships = get_relationships(pool, schema)
+    if relationships is None:
+        relationships = get_relationships(pool, schema)
 
     return {
         "schema": schema,
@@ -84,14 +89,14 @@ def collect_schema(
 
 
 def generate_audit_report(
-    pool: ConnectionPool,
+    pool: DatabasePool,
     settings: Settings,
     schema: str = "public",
     sections: list[str] | None = None,
     unique_columns_by_table: dict[str, list[str]] | None = None,
     max_tables: int = 10,
     limit: int | None = None,
-) -> dict:
+) -> AuditResult:
     """Generate a comprehensive read-only database audit."""
 
     selected = validate_sections(sections)
@@ -107,14 +112,29 @@ def generate_audit_report(
     has_tables = audit_scope_has_tables(pool, schema)
     generated_at = datetime.now(UTC).isoformat()
 
+    relationships = cache(partial(get_relationships, pool, schema))
+    if unique_columns_by_table:
+        available = {
+            item["table_name"]
+            for item in list_tables(pool, schema)
+            if item["table_type"] == "BASE TABLE"
+        }
+        if unique_columns_by_table.keys() - available:
+            raise ValueError("Unknown audit tables in uniqueness configuration.")
+        with pool.connection() as conn:
+            for table, columns in unique_columns_by_table.items():
+                validate_columns(conn, schema, table, columns)
+
     handlers = {
         "schema": lambda: collect_schema(
             pool,
             schema,
             limit,
+            relationships=relationships(),
         ),
         "performance": lambda: recommend_indexes(
             pool,
+            relationships=relationships(),
             schema=schema,
         ),
         "health": lambda: get_database_health(pool),
@@ -142,6 +162,7 @@ def generate_audit_report(
         ),
         "diagram": lambda: generate_er_diagram(
             pool,
+            relationships=relationships(),
             schema=schema,
             include_columns=False,
             max_tables=max_tables,
@@ -149,6 +170,7 @@ def generate_audit_report(
         "data_quality": lambda: generate_data_quality_report(
             pool,
             settings,
+            relationships=relationships(),
             schema=schema,
             unique_columns_by_table=unique_columns_by_table,
             max_tables=max_tables,
@@ -159,6 +181,9 @@ def generate_audit_report(
     errors = []
 
     for name in selected:
+        if not has_tables and name not in {"health", "connections", "locks"}:
+            results[name] = {"status": "not_evaluated", "duration_ms": 0, "result": None}
+            continue
         section_started = perf_counter()
 
         try:
@@ -177,8 +202,6 @@ def generate_audit_report(
                             "message": "No table quality assessment succeeded.",
                         }
                     )
-            elif not has_tables and name not in {"health", "connections", "locks"}:
-                status = "not_evaluated"
 
             if name == "performance":
                 recommendations = result["recommendations"]
